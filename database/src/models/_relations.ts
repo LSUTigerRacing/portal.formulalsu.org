@@ -49,6 +49,10 @@ export const relations = defineRelations(
         },
         ProjectTask: {
             assignees: r.many.ProjectTaskUser(),
+            author: r.one.User({
+                from: r.ProjectTask.authorId,
+                to: r.User.id
+            }),
             column: r.one.ProjectColumn({
                 from: r.ProjectTask.columnId,
                 to: r.ProjectColumn.id
@@ -63,9 +67,9 @@ export const relations = defineRelations(
                 from: r.ProjectTaskUser.taskId,
                 to: r.ProjectTask.id
             }),
-            user: r.one.ProjectUser({
+            user: r.one.User({
                 from: r.ProjectTaskUser.userId,
-                to: r.ProjectUser.userId
+                to: r.User.id
             })
         },
         ProjectUser: {
@@ -81,7 +85,10 @@ export const relations = defineRelations(
         User: {
             orders: r.many.Order(),
             orderReviews: r.many.OrderReview(),
-            projects: r.many.ProjectUser()
+            projects: r.many.ProjectUser(),
+            authoredProjects: r.many.Project(),
+            authoredTasks: r.many.ProjectTask(),
+            assignedTasks: r.many.ProjectTaskUser()
         }
     })
 );

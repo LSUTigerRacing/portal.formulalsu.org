@@ -28,7 +28,7 @@ export const Project = pgTable("project", t => ({
 export const ProjectColumn = pgTable("project_column", t => ({
     id: t.uuid().primaryKey().defaultRandom(),
     projectId: t
-        .serial()
+        .integer()
         .notNull()
         .references(() => Project.id, { onDelete: "cascade" }),
     title: t.text().notNull().default("Untitled"),
@@ -38,7 +38,7 @@ export const ProjectColumn = pgTable("project_column", t => ({
 export const ProjectTask = pgTable("project_task", t => ({
     id: t.uuid().primaryKey().defaultRandom(),
     projectId: t
-        .serial()
+        .integer()
         .notNull()
         .references(() => Project.id, { onDelete: "cascade" }),
     columnId: t
@@ -64,7 +64,7 @@ export const ProjectUser = pgTable(
     "project_user",
     t => ({
         projectId: t
-            .serial()
+            .integer()
             .notNull()
             .references(() => Project.id, { onDelete: "cascade" }),
         userId: t
@@ -75,13 +75,17 @@ export const ProjectUser = pgTable(
     t => [primaryKey({ columns: [t.projectId, t.userId] })]
 );
 
-export const ProjectTaskUser = pgTable("project_task_user", t => ({
-    taskId: t
-        .uuid()
-        .notNull()
-        .references(() => ProjectTask.id, { onDelete: "cascade" }),
-    userId: t
-        .uuid()
-        .notNull()
-        .references(() => User.id, { onDelete: "cascade" })
-}));
+export const ProjectTaskUser = pgTable(
+    "project_task_user",
+    t => ({
+        taskId: t
+            .uuid()
+            .notNull()
+            .references(() => ProjectTask.id, { onDelete: "cascade" }),
+        userId: t
+            .uuid()
+            .notNull()
+            .references(() => User.id, { onDelete: "cascade" })
+    }),
+    t => [primaryKey({ columns: [t.taskId, t.userId] })]
+);
