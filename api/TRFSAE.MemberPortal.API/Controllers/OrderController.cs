@@ -45,9 +45,9 @@ public class OrderController : ControllerBase
     }
 
     [HttpPost("review")]
-    public async Task<IActionResult> CreateOrderReviewAsync([FromQuery] Guid id, OrderCreateDto dto)
+    public async Task<IActionResult> CreateOrderReviewAsync([FromQuery] Guid id, [FromBody] bool value)
     {
-        var created = await _orderService.CreateOrderReviewAsync(dto);
+        var created = await _orderService.CreateOrderReviewAsync(id, value);
         return Ok(created);
     }
 }

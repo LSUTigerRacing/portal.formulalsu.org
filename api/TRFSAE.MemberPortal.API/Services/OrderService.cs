@@ -36,7 +36,7 @@ public class OrderService : IOrderService
         return orderSummaries;
     }
 
-    public async Task<OrderDetailDto> GetOrderAsync(Guid id)
+    public async Task<OrderDetailDto?> GetOrderAsync(Guid id)
     {
         var response = await _supabaseClient
             .From<OrderModel>()
@@ -47,7 +47,7 @@ public class OrderService : IOrderService
         if (response == null)
         {
             Console.WriteLine($"Order not found.");
-            return null!;
+            return null;
         }
 
         var orderDetail = new OrderDetailDto
@@ -106,7 +106,7 @@ public class OrderService : IOrderService
 
             if (model == null)
             {
-                Console.WriteLine("Project not found");
+                Console.WriteLine("Order not found");
                 return false;
             }
 
@@ -126,6 +126,10 @@ public class OrderService : IOrderService
             {
                 model.Status = updateDto.Status.Value;
             }
+            if (updateDto.Deadline != null)
+            {
+                model.Deadline = updateDto.Deadline.Value;
+            }
             model.UpdatedAt = DateTime.UtcNow;
 
             var response = await _supabaseClient
@@ -141,9 +145,29 @@ public class OrderService : IOrderService
         }
     }   
 
-    public Task<bool> CreateOrderReviewAsync(OrderCreateDto dto)
+    public async Task<bool> CreateOrderReviewAsync(Guid orderId, bool value)
     {
-        throw new NotImplementedException();
+        var review = new OrderReviewModel
+        {
+            UserId = new Guid("8cff6494-d336-4d38-947e-ff299ae3d204"), // temp until JWT is setup
+            OrderId = orderId,
+            Value = value,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        try
+        {
+            await _supabaseClient
+                .From<OrderReviewModel>()
+                .Insert(review);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error creating order review: {ex.Message}");
+            return false;
+        }
+
+        return true;
     }
 
 

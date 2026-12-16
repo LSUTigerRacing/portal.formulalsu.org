@@ -7,10 +7,10 @@ namespace TRFSAE.MemberPortal.API.Models;
 [Table("order_review")]
 public class OrderReviewModel : BaseModel
 {
-    [PrimaryKey("userId")]
+    [PrimaryKey("userId", true)]
     public Guid UserId { get; set; }
 
-    [PrimaryKey("orderId")]
+    [PrimaryKey("orderId", true)]
     public Guid OrderId { get; set; }
 
     [Column("value")]

@@ -14,26 +14,20 @@ public class OrderItemModel : BaseModel
     public Guid OrderId { get; set; }
 
     [Column("name")]
-    public string Name { get; set; }
+    public string Name { get; set; } = null!;
 
     [Column("partNumber")]
-    public string PartNumber { get; set; }
+    public string PartNumber { get; set; } = null!;
 
     [Column("supplier")]
-    public string Supplier { get; set; }
+    public string Supplier { get; set; } = null!;
 
     [Column("url")]
-    public string URL { get; set; }
+    public string URL { get; set; } = null!;
 
     [Column("quantity")]
     public int Quantity { get; set; }
 
     [Column("price")]
     public decimal Price { get; set; }
-
-    [Column("createdAt")]
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-    [Column("updatedAt")]
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

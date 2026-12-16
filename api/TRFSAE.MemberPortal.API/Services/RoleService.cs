@@ -17,14 +17,14 @@ public class RoleService : IRoleService
         _supabaseClient = supabaseClient;
     }
 
-    public async Task<Role> GetUserRoleAsync(Guid id)
+    public async Task<Role?> GetUserRoleAsync(Guid id)
     {
         var user = await _supabaseClient
             .From<UserModel>()
             .Where(x => x.Id == id)
             .Single();
 
-        return user.Role;
+        return user?.Role;
     }
 
     public async Task<bool> AssignRoleToUserAsync(Guid id, Role role)
@@ -33,6 +33,11 @@ public class RoleService : IRoleService
          .From<UserModel>()
          .Where(x => x.Id == id)
          .Single();
+
+        if (user == null)
+        {
+            return false;
+        }
 
         user.Role = role switch
         {
