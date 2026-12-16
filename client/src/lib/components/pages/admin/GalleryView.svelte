@@ -66,7 +66,7 @@
         </Button>
         <Carousel class="w-3/4 xl:w-1/2" setApi={setCarouselAPI}>
             <CarouselContent>
-                {#each users as user, i (i)}
+                {#each users as user (user.id)}
                     <CarouselItem>
                         <div class="p-2">
                             <Card>
@@ -75,11 +75,8 @@
                                         <div class="flex flex-col lg:flex-row items-center">
                                             <div class="aspect-square me-4">
                                                 <Avatar class="h-32 w-32">
-                                                    <AvatarImage
-                                                        src="https://github.com/shadcn.png"
-                                                        alt="@shadcn"
-                                                    />
-                                                    <AvatarFallback>CM</AvatarFallback>
+                                                    <AvatarImage src={user.avatar} alt={user.name} />
+                                                    <AvatarFallback>{user.name.split(" ").map(x => x.substring(0, 1)).join("")}</AvatarFallback>
                                                 </Avatar>
                                             </div>
                                             <div>

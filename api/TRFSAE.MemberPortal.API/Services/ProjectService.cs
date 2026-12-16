@@ -20,21 +20,22 @@ public class ProjectService : IProjectService
 
         var response = await query
             .Order(p => p.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Select("id,title,deadline,priority")
+            .Select("id,title,deadline,priority,status")
             .Get();
 
         var projectSummaries = response.Models.Select(p => new ProjectSummaryDto
         {
-            Id = (int) p.Id,
+            Id = p.Id ?? 0,
             Title = p.Title,
             Deadline = p.Deadline,
-            Priority = p.Priority
+            Priority = p.Priority,
+            Status = p.Status
         });
 
         return projectSummaries;
     }
 
-    public async Task<ProjectDetailDto> GetProjectByIdAsync(int id)
+    public async Task<ProjectDetailDto?> GetProjectByIdAsync(int id)
     {
         var project = await _supabaseClient
             .From<ProjectModel>()
@@ -44,17 +45,18 @@ public class ProjectService : IProjectService
 
         if (project == null)
         {
-            throw new Exception("Project not found");
+            return null;
         }
 
         var projectDetail = new ProjectDetailDto
         {
-            Id = (int) project.Id,
+            Id = project.Id ?? 0,
             AuthorId = project.AuthorId,
             Title = project.Title,
             Description = project.Description,
             Subsystem = project.Subsystem,
             Priority = project.Priority,
+            Status = project.Status,
             StartDate = project.StartDate,
             Deadline = project.Deadline,
             CreatedAt = project.CreatedAt,
@@ -73,6 +75,7 @@ public class ProjectService : IProjectService
             Description = createDto.Description,
             Subsystem = createDto.Subsystem,
             Priority = createDto.Priority ?? ProjectPriority.Medium,
+            Status = createDto.Status ?? ProjectStatus.Draft,
             StartDate = createDto.StartDate,
             Deadline = createDto.Deadline,
             CreatedAt = DateTime.UtcNow,
@@ -123,6 +126,10 @@ public class ProjectService : IProjectService
             if (updateDto.Priority != null)
             {
                 model.Priority = updateDto.Priority.Value;
+            }
+            if (updateDto.Status != null)
+            {
+                model.Status = updateDto.Status.Value;
             }
             if (updateDto.StartDate != null)
             {

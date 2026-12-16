@@ -8,6 +8,9 @@ public class CreateUserDto
     [JsonPropertyName("name")]
     public required string Name { get; set; }
 
+    [JsonPropertyName("system")]
+    public required TRSystem System { get; set; }
+
     [JsonPropertyName("subsystem")]
     public required Subsystem Subsystem { get; set; }
 

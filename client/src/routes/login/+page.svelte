@@ -16,7 +16,7 @@
                 <div class="flex flex-col justify-around items-center mt-30">
                     <div class="flex flex-col gap-6">
                         <img src={Logo} alt="TigerRacing logo" />
-                        <a class="{buttonVariants({ variant: "ghost" })} bg-background text-muted-foreground font-black! text-2xl! p-8! hover:bg-primary hover:text-background active:bg-foreground motion-safe:active:scale-95" href={resolve("/api/auth/microsoft", {})}>
+                        <a class="{buttonVariants({ variant: "ghost" })} bg-background text-muted-foreground font-black! text-2xl! p-8! hover:bg-primary hover:text-background active:bg-foreground motion-safe:active:scale-95" href="/api/auth/google" data-sveltekit-reload>
                             <img src={Google} alt="Google logo" />
                             Sign in with Google
                         </a>
@@ -27,7 +27,7 @@
                     </div>
                 </div>
                 <div>
-                    <a class="flex items-center gap-2 font-semibold font-sora transition-colors hover:text-secondary" href={resolve("/", {})}>
+                    <a class="flex items-center gap-2 font-semibold font-sora transition-colors hover:text-secondary" href={resolve("/")}>
                         <div class="rounded-full bg-background p-1 transition-colors">
                             <ChevronLeft color="var(--primary)" size={32} />
                         </div>

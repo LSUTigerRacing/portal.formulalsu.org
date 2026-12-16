@@ -15,13 +15,16 @@ public class ProjectDetailDto
     public string Title { get; set; } = null!;
 
     [JsonPropertyName("description")]
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
 
     [JsonPropertyName("subsystem")]
     public Subsystem Subsystem { get; set; }
 
     [JsonPropertyName("priority")]
     public ProjectPriority Priority { get; set; }
+
+    [JsonPropertyName("status")]
+    public ProjectStatus Status { get; set; }
 
     [JsonPropertyName("startDate")]
     public DateTime StartDate { get; set; }

@@ -1,6 +1,7 @@
 import type {
     OrderStatus,
     ProjectPriority,
+    ProjectStatus,
     ProjectTaskPriority,
     Role,
     ShirtSize,
@@ -49,7 +50,7 @@ export namespace TRAPI {
         /**
          * The student's instution-issued ID number (89 #).
          */
-        sid: integer;
+        sid: number;
         /**
          * The system of which the {@link subsystem} belongs to.
          */
@@ -95,6 +96,18 @@ export namespace TRAPI {
          */
         orderId: string;
         /**
+         * The ID of the user who requested the order.
+         */
+        requesterId: string;
+        /**
+         * The name of the order.
+         */
+        name: string;
+        /**
+         * The subsystem the order is for.
+         */
+        subsystem: Subsystem;
+        /**
          * Details regarding the individual who created the order request.
          * Note: This is **not** the person who placed the order itself on a vendor website!
          */
@@ -121,7 +134,7 @@ export namespace TRAPI {
          * If any individual denies the order, the requester will need to create
          * a new order and go through the review process once again.
          */
-        reviews: Array<boolean | null>;
+        reviews: OrderReview[];
         /**
          * The date by which the order should be placed.
          */
@@ -142,10 +155,6 @@ export namespace TRAPI {
          * Optional notes added to the order.
          */
         notes?: string;
-        /**
-         * The order's reviews
-         */
-        reviews: OrderReview[];
         /**
          * Timestamp at which the order was created.
          */
@@ -189,9 +198,9 @@ export namespace TRAPI {
 
     interface OrderReview {
         /**
-         * The user reviewing the order.
+         * The ID of the user reviewing the order.
          */
-        user: string;
+        userId: string;
         /**
          * Whether the user approved or denied the order.
          */
@@ -203,8 +212,8 @@ export namespace TRAPI {
     }
 
     interface Project {
-        id: string;
-        author: string;
+        id: number;
+        authorId: string;
         title: string;
         description?: string;
         subsystem: Subsystem;
@@ -223,15 +232,18 @@ export namespace TRAPI {
 
     interface ProjectColumn {
         id: string;
+        projectId: number;
         title: string;
-        color: string;
+        color: number;
 
         tasks: ProjectTask[];
     }
 
     interface ProjectTask {
         id: string;
-        author: string;
+        projectId: number;
+        columnId: string;
+        authorId: string;
         /**
          * For now, expect `avatar` to be an empty string.
          */
@@ -262,7 +274,7 @@ export namespace TRAPI {
         /**
          * A sample of the user's currently assigned tasks.
          */
-        tasks: Array<Pick<ProjectTask, "name" | "deadline">>;
+        tasks: Array<Pick<ProjectTask, "title" | "deadline">>;
         /**
          * Recent announcements.
          * @todo Ignore this for now. This will be implemented in the future.

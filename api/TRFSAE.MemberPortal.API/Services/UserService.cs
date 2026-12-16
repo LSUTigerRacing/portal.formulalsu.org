@@ -24,7 +24,7 @@ public class UserService : IUserService
         var response = await _supabaseClient
             .From<UserModel>()
             .Order(u => u.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Select("id,name,email,gradDate,subsystem")
+            .Select("id,name,email,gradYear,subsystem")
             .Get();
 
         var userSummaries = response.Models.Select(u => new UserSummaryDto
@@ -39,7 +39,7 @@ public class UserService : IUserService
         return userSummaries;
     }
 
-    public async Task<UserDetailDto> GetUserAsync(Guid id)
+    public async Task<UserDetailDto?> GetUserAsync(Guid id)
     {
         var response = await _supabaseClient
           .From<UserModel>()
@@ -80,6 +80,7 @@ public class UserService : IUserService
             FeeStatus = createDto.FeeStatus,
             GradYear = createDto.GradYear,
             ShirtSize = createDto.ShirtSize,
+            System = createDto.System,
             Subsystem = createDto.Subsystem,
             CreatedAt = DateTime.UtcNow,
         };
@@ -147,6 +148,10 @@ public class UserService : IUserService
             if (updateDto.ShirtSize.HasValue)
             {
                 model.ShirtSize = updateDto.ShirtSize.Value;
+            }
+            if (updateDto.System.HasValue)
+            {
+                model.System = updateDto.System.Value;
             }
             if (updateDto.Subsystem.HasValue)
             {

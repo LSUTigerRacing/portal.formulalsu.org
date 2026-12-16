@@ -12,7 +12,7 @@ public class UserUpdateDto
     [JsonPropertyName("email")]
     public string? Email { get; set; }
 
-    [JsonPropertyName("studentId")]
+    [JsonPropertyName("sid")]
     public int? StudentId { get; set; }
 
     [JsonPropertyName("hazingStatus")]

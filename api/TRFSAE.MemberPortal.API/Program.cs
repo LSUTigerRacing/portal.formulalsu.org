@@ -3,6 +3,7 @@ using Scalar.AspNetCore;
 using TRFSAE.MemberPortal.API.Interfaces;
 using TRFSAE.MemberPortal.API.Services;
 using dotenv.net;
+using System.Text.Json.Serialization;
 
 DotEnv.Load();
 
@@ -37,32 +38,19 @@ builder.Services.AddScoped(provider =>
     return client;
 });
 
-// register Supabase client as a singleton for reuse across project
-builder.Services.AddScoped(provider =>
-{
-    var options = new SupabaseOptions
-    {
-        AutoConnectRealtime = true,
-        AutoRefreshToken = true,
-    };
-
-    var url = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
-    var key = builder.Configuration["SupabaseKey"] ?? throw new InvalidOperationException("Supabase Key is not configured.");
-    return new Client(url, key, options);
-});
-
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // CORS stuff
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>
     {
-        policy.WithOrigins("http://localhost:3000")
+        policy.WithOrigins("http://localhost:3000", "http://127.0.0.1:3000")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

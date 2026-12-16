@@ -26,7 +26,7 @@ public class ProjectColumnController : ControllerBase
     public async Task<IActionResult> GetColumnById([FromQuery] int projectId, [FromQuery] Guid id)
     {
         var projects = await _ProjectColumnService.GetColumnByIdAsync(projectId, id);
-        return Ok(projects);
+        return projects is null ? NotFound() : Ok(projects);
     }
 
     [HttpPost("create")]

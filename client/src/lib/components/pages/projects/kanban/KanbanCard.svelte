@@ -26,7 +26,7 @@
         <DropdownMenu>
             <DropdownMenuTrigger>
                 {#snippet child({ props })}
-                    <Button {...props} size="icon-sm" variant="ghost" class="h-8 w-8 p-0 absolute right-0.5 top-0.5">
+                    <Button {...props} size="icon-sm" variant="ghost" class="h-8 w-8 p-0 absolute right-0.5 top-0.5" aria-label="Edit task">
                         <SquarePen />
                     </Button>
                 {/snippet}

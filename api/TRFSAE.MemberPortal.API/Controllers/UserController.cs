@@ -28,7 +28,7 @@ public class UserController : ControllerBase
     public async Task<IActionResult> GetUserByIDAsync([FromQuery] Guid id)
     {
         var user = await _userService.GetUserAsync(id);
-        return Ok(user);
+        return user is null ? NotFound() : Ok(user);
     }
 
     [HttpPost("create")]

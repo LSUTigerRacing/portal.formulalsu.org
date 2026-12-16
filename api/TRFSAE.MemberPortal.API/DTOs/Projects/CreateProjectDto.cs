@@ -22,4 +22,7 @@ public class CreateProjectDto
 
     [JsonPropertyName("priority")]
     public ProjectPriority? Priority { get; set; }
+
+    [JsonPropertyName("status")]
+    public ProjectStatus? Status { get; set; }
 }

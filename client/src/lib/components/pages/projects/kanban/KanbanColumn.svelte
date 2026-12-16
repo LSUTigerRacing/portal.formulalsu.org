@@ -17,17 +17,19 @@
     import type { TRAPI } from "@/common/typings/api.ts";
 
     const { column }: { column: TRAPI.ProjectColumn } = $props();
+
+    const color = $derived(`#${column.color.toString(16).padStart(6, "0")}`);
 </script>
 
 <Card class="gap-2 px-2 py-0">
     <CardHeader class="flex items-center text-sm font-semibold ps-1 pe-0 pt-2">
-        <CircleSmall color={column.color} fill={column.color} />
+        <CircleSmall {color} fill={color} />
         {column.title}
         <div class="grow"></div>
         <DropdownMenu>
             <DropdownMenuTrigger>
                 {#snippet child({ props })}
-                    <Button {...props} size="icon" variant="ghost" class="h-8 w-8 p-0">
+                    <Button {...props} size="icon" variant="ghost" class="h-8 w-8 p-0" aria-label="Column options">
                         <Ellipsis />
                     </Button>
                 {/snippet}
@@ -37,7 +39,6 @@
     </CardHeader>
     <CardContent class="max-h-[50dvh] px-0.5 overflow-y-auto flex flex-col gap-2">
         {#each column.tasks as task (task.id)}
-            <KanbanCard {task} />
             <KanbanCard {task} />
         {/each}
     </CardContent>

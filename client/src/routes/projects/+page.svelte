@@ -30,11 +30,11 @@
     import ProjectCard from "$lib/components/pages/projects/dashboard/ProjectCard.svelte";
     import { initialNewProjectData } from "$lib/components/pages/projects/dashboard/helpers";
 
-    import { API } from "$lib/modules/API";
+    import { api, type API } from "$lib/modules/API";
 
     import { ProjectPriority, ProjectStatus } from "@/common/config/enums.ts";
 
-    const projects = $state.raw<Awaited<ReturnType<API["fetchProjects"]>>["data"]>([]);
+    let projects = $state.raw<Awaited<ReturnType<API["fetchProjects"]>>["data"]>([]);
 
     let animateProgress = $state(false);
 
@@ -63,13 +63,22 @@
 
     onMount(() => {
         const timer = setTimeout(() => animateProgress = true);
+        void loadProjects();
         return (): void => clearTimeout(timer);
     });
+
+    async function loadProjects (): Promise<void> {
+        try {
+            projects = (await api.fetchProjects()).data;
+        } catch (err) {
+            console.error(err);
+        }
+    }
 
 </script>
 
 <div class="xl:mt-16.75 px-8 pt-6">
-    <Dialog open={newProjectModalOpen}>
+    <Dialog bind:open={newProjectModalOpen}>
         <div class="lg:flex justify-between items-center">
             <h1 class="text-2xl font-bold">Projects</h1>
             <div class="flex flex-col lg:flex-row gap-2 mt-2 lg:mt-0">

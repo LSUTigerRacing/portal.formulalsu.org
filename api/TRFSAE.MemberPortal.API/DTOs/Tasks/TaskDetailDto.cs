@@ -11,6 +11,9 @@ public class TaskDetailDto
     [JsonPropertyName("projectId")]
     public int ProjectId { get; set; }
 
+    [JsonPropertyName("columnId")]
+    public Guid ColumnId { get; set; }
+
     [JsonPropertyName("authorId")]
     public Guid AuthorId { get; set; }
 
@@ -20,11 +23,14 @@ public class TaskDetailDto
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
-    [JsonPropertyName("status")]
-    public ProjectPriority Priority { get; set; }
+    [JsonPropertyName("priority")]
+    public ProjectTaskPriority Priority { get; set; }
+
+    [JsonPropertyName("completed")]
+    public bool Completed { get; set; }
 
     [JsonPropertyName("deadline")]
-    public DateTime Deadline { get; set; }
+    public DateTime? Deadline { get; set; }
 
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -25,17 +25,19 @@ public class TaskService : ITaskService
         {
             Id = task.Id,
             ProjectId = task.ProjectId,
+            ColumnId = task.ColumnId,
             AuthorId = task.AuthorId,
             Title = task.Title,
             Description = task.Description,
             Priority = task.Priority,
+            Completed = task.Completed,
             Deadline = task.Deadline,
             CreatedAt = task.CreatedAt,
             UpdatedAt = task.UpdatedAt
         }).ToList();
     }
 
-    public async Task<TaskDetailDto> GetTasksByIdAsync(Guid id)
+    public async Task<TaskDetailDto?> GetTasksByIdAsync(Guid id)
     {
         var response = await _supabaseClient
         .From<ProjectTaskModel>()
@@ -52,10 +54,12 @@ public class TaskService : ITaskService
         {
             Id = response.Id,
             ProjectId = response.ProjectId,
+            ColumnId = response.ColumnId,
             AuthorId = response.AuthorId,
             Title = response.Title,
             Description = response.Description,
             Priority = response.Priority,
+            Completed = response.Completed,
             Deadline = response.Deadline,
             CreatedAt = response.CreatedAt,
             UpdatedAt = response.UpdatedAt
@@ -105,7 +109,7 @@ public class TaskService : ITaskService
 
             if (model == null)
             {
-                Console.WriteLine("Project not found");
+                Console.WriteLine("Task not found");
                 return false;
             }
 
@@ -117,9 +121,21 @@ public class TaskService : ITaskService
             {
                 model.Description = updateDto.Description;
             }
+            if (updateDto.Priority != null)
+            {
+                model.Priority = updateDto.Priority.Value;
+            }
+            if (updateDto.Completed != null)
+            {
+                model.Completed = updateDto.Completed.Value;
+            }
+            if (updateDto.ColumnId != null)
+            {
+                model.ColumnId = updateDto.ColumnId.Value;
+            }
             if (updateDto.Deadline != null)
             {
-                model.Deadline = updateDto.Deadline.Value;
+                model.Deadline = updateDto.Deadline;
             }
             model.UpdatedAt = DateTime.UtcNow;
 

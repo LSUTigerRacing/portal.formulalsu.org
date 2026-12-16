@@ -1,7 +1,4 @@
 <script lang="ts">
-    import { resolve } from "$app/paths";
-    import { page } from "$app/state";
-
     import Ellipsis from "@lucide/svelte/icons/ellipsis";
     import Pencil from "@lucide/svelte/icons/pencil";
     import Save from "@lucide/svelte/icons/save";
@@ -36,26 +33,29 @@
         columns: [
             {
                 id: "0",
+                projectId: 0,
                 title: "Test",
-                color: "#1e90ff",
+                color: 0x1e90ff,
                 tasks: [
-                    { id: "0", author: "DamienVesper", title: "Finish the Member Portal", priority: ProjectTaskPriority.Medium, completed: false, createdAt: "", updatedAt: "" }
+                    { id: "0", projectId: 0, columnId: "0", authorId: "DamienVesper", title: "Finish the Member Portal", priority: ProjectTaskPriority.Medium, completed: false, createdAt: "", updatedAt: "" }
                 ]
             },
             {
                 id: "1",
+                projectId: 0,
                 title: "Test",
-                color: "#ffa500",
+                color: 0xffa500,
                 tasks: [
-                    { id: "1", author: "blazeninja1", title: "Exist", priority: ProjectTaskPriority.Low, completed: true, createdAt: "", updatedAt: "" }
+                    { id: "1", projectId: 0, columnId: "1", authorId: "blazeninja1", title: "Exist", priority: ProjectTaskPriority.Low, completed: true, createdAt: "", updatedAt: "" }
                 ]
             },
             {
                 id: "2",
+                projectId: 0,
                 title: "Test",
-                color: "#663399",
+                color: 0x663399,
                 tasks: [
-                    { id: "2", author: "rickyxliang", title: "Finish Backend", priority: ProjectTaskPriority.High, completed: false, createdAt: "", updatedAt: "" }
+                    { id: "2", projectId: 0, columnId: "2", authorId: "rickyxliang", title: "Finish Backend", priority: ProjectTaskPriority.High, completed: false, createdAt: "", updatedAt: "" }
                 ]
             }
         ]
@@ -73,12 +73,12 @@
     <div class="flex items-center gap-2 px-8 bg-body pt-4" class:pb-2={titleState.editing} class:pb-3={!titleState.editing}>
         {#if !titleState.editing}
             <h1 class="text-2xl">{data.title}</h1>
-            <Button class="opacity-0 hover:opacity-100" variant="ghost" size="icon-sm" onclick={() => (titleState.editing = !titleState.editing)}>
+            <Button class="opacity-0 hover:opacity-100 focus-visible:opacity-100" variant="ghost" size="icon-sm" aria-label="Edit title" onclick={() => (titleState = { editing: true, draftTitle: data.title })}>
                 <Pencil />
             </Button>
         {:else}
             <Input class="w-auto" bind:value={titleState.draftTitle} />
-            <Button size="icon-sm" onclick={() => (titleState.editing = !titleState.editing)}>
+            <Button size="icon-sm" aria-label="Save title" onclick={() => (data.title = titleState.draftTitle, titleState.editing = false)}>
                 <Save />
             </Button>
         {/if}
@@ -86,20 +86,21 @@
         <DropdownMenu>
             <DropdownMenuTrigger>
                 {#snippet child({ props })}
-                    <Button {...props} variant="ghost" size="icon-sm">
+                    <Button {...props} variant="ghost" size="icon-sm" aria-label="Project options">
                         <Ellipsis />
                     </Button>
                 {/snippet}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem>
+                <!-- No /projects/[id]/settings route exists yet. -->
+                <DropdownMenuItem disabled>
                     <Settings />
-                    <a href={resolve("/projects/[id]/settings", { id: page.params.id })}>Settings</a>
+                    Settings
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     </div>
-    <Tabs class="gap-0 bg-body" value={data.tab}>
+    <Tabs class="gap-0 bg-body" bind:value={data.tab}>
         <div id="tabs-separator" class="w-full">
             <TabsList class="px-8 py-0 bg-transparent">
                 {#each Object.values(ProjectTabs) as value, i (i)}
