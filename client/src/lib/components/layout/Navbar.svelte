@@ -5,11 +5,7 @@
     import Gauge from "@lucide/svelte/icons/gauge";
     import GraduationCap from "@lucide/svelte/icons/graduation-cap";
     import Hamburger from "@lucide/svelte/icons/hamburger";
-    import LogOut from "@lucide/svelte/icons/log-out";
-    import Mail from "@lucide/svelte/icons/mail";
-    import Settings from "@lucide/svelte/icons/settings";
     import ShoppingCart from "@lucide/svelte/icons/shopping-cart";
-    import User from "@lucide/svelte/icons/user";
     import UserCog from "@lucide/svelte/icons/user-cog";
 
     import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar";
@@ -79,6 +75,7 @@
                                 class="group h-9 w-9 hover:bg-accent hover:text-accent-foreground"
                                 variant="ghost"
                                 size="icon"
+                                aria-label="Open navigation menu"
                             >
                                 <Hamburger />
                             </Button>
@@ -109,6 +106,7 @@
                 <button
                     onclick={() => window.open("/", "_self")}
                     class="flex items-center space-x-2 text-primary hover:text-primary/90 transition-colors cursor-pointer"
+                    aria-label="Home"
                 >
                     <div class="text-2xl">
                         <img class="w-auto h-11 align-middle inline-block select-none" src={LogoImg} alt="TigerRacing purple logo" />
@@ -197,14 +195,6 @@
                         <Gauge />
                         Dashboard
                     </DropdownMenuItem>
-                    <DropdownMenuItem onclick={() => window.open("/profile", "_self")}>
-                        <User />
-                        Profile
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onclick={() => window.open("/mail", "_self")}>
-                        <Mail />
-                        Inbox
-                    </DropdownMenuItem>
                     <DropdownMenuItem onclick={() => window.open("/projects", "_self")}>
                         <Folder />
                         Projects
@@ -217,19 +207,10 @@
                         <UserCog />
                         Admin
                     </DropdownMenuItem>
-                    <DropdownMenuItem onclick={() => window.open("/settings", "_self")}>
-                        <Settings />
-                        Settings
-                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onclick={() => window.open("/wiki", "_self")}>
+                    <DropdownMenuItem onclick={() => window.open("https://wiki.formulalsu.org", "_blank")}>
                         <GraduationCap />
                         Wiki
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onclick={() => window.open("/logout", "_self")}>
-                        <LogOut />
-                        Sign out
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

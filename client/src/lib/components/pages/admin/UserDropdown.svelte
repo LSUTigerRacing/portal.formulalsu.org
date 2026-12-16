@@ -62,7 +62,7 @@
         </AlertDialogHeader>
         <AlertDialogFooter class="items-center font-sora">
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onclick={() => api.deleteUser(user.id)}>
+            <AlertDialogAction onclick={() => api.deleteUser(user.id).catch(console.error)}>
                 Continue
             </AlertDialogAction>
         </AlertDialogFooter>

@@ -65,22 +65,22 @@
         {
             accessorKey: "name",
             header: () => renderSnippet(createRawSnippet(() => ({ render: () => "<div class=\"text-center text-xl\">Name</div>" }))),
-            cell: ({ row }) => renderSnippet(createRawSnippet(() => ({ render: () => `<div class="capitalize">${row.getValue("name")}</div>` })))
+            cell: ({ row }) => renderSnippet(textCell, { value: row.getValue("name"), class: "capitalize" })
         },
         {
             accessorKey: "email",
             header: () => renderSnippet(createRawSnippet(() => ({ render: () => "<div class=\"text-center text-xl\">Email</div>" }))),
-            cell: ({ row }) => renderSnippet(createRawSnippet(() => ({ render: () => `<div>${row.getValue("email")}</div>` })))
+            cell: ({ row }) => renderSnippet(textCell, { value: row.getValue("email") })
         },
         {
-            accessorKey: "grad",
+            accessorKey: "gradYear",
             header: () => renderSnippet(createRawSnippet(() => ({ render: () => "<div class=\"text-center text-xl\">Grad Year</div>" }))),
-            cell: ({ row }) => renderSnippet(createRawSnippet(() => ({ render: () => `<div>${row.getValue("grad")}</div>` })))
+            cell: ({ row }) => renderSnippet(textCell, { value: row.getValue("gradYear") })
         },
         {
             accessorKey: "subsystem",
             header: () => renderSnippet(createRawSnippet(() => ({ render: () => "<div class=\"text-center text-xl\">Subsystem</div>" }))),
-            cell: ({ row }) => renderSnippet(createRawSnippet(() => ({ render: () => `<div class="caption-bottom">${row.getValue("subsystem")}</div>` })))
+            cell: ({ row }) => renderSnippet(textCell, { value: row.getValue("subsystem"), class: "caption-bottom" })
         },
         {
             id: "actions",
@@ -153,6 +153,10 @@
     });
 </script>
 
+{#snippet textCell({ value, class: className }: { value: unknown, class?: string })}
+    <div class={className}>{value}</div>
+{/snippet}
+
 <div class="bg-background w-full my-4 py-4 rounded-sm">
     <div class="overflow-hidden">
         <Table>
@@ -181,7 +185,7 @@
                         <TableRow
                             data-state={row.getIsSelected() && "selected"}
                             class="border-b border-primary/10 hover:bg-accent hover:text-accent-foreground"
-                            onclick={() => activeUser = row.id}
+                            onclick={() => activeUser = row.original.id}
                         >
                             {#each row.getVisibleCells() as cell (cell.id)}
                                 <TableCell class="py-4 text-center text-lg">
@@ -239,7 +243,7 @@
                 <PaginationItem>
                     <Select type="single" value={table.getState().pagination.pageIndex.toString()} onValueChange={i => table.setPageIndex(parseInt(i))}>
                         <SelectTrigger id="select-page" class="w-fit whitespace-nowrap cursor-pointer" aria-label="Select page">
-                            {table.getState().pagination.pageIndex}
+                            Page {table.getState().pagination.pageIndex + 1}
                         </SelectTrigger>
                         <SelectContent>
                             {#each { length: table.getPageCount() } as _, i (i)}

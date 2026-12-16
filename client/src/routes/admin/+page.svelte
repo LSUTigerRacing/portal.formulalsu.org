@@ -1,9 +1,13 @@
 <script lang="ts">
+    import { onMount } from "svelte";
+
     import GalleryView from "$lib/components/pages/admin/GalleryView.svelte";
     import ListView from "$lib/components/pages/admin/ListView.svelte";
     import SearchBar from "$lib/components/pages/admin/SearchBar.svelte";
 
     import { ViewMode, SortOrder, type AdminProps } from "$lib/components/pages/admin/helpers";
+
+    import { api } from "$lib/modules/API";
 
     let viewMode = $state<ViewMode>(ViewMode.List);
     let sortOrder = $state<SortOrder>(SortOrder.Ascending);
@@ -34,6 +38,14 @@
     );
 
     const filteredCount = $derived(filteredUsers.length);
+
+    onMount(async () => {
+        try {
+            users = (await api.fetchUsers()).data;
+        } catch (err) {
+            console.error(err);
+        }
+    });
 </script>
 
 <div class="xl:mt-16.75 px-8">

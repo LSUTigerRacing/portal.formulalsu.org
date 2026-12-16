@@ -28,7 +28,7 @@
     <Tooltip>
         <TooltipTrigger>
             {#snippet child({ props })}
-                <Button {...props} class="bg-gray-400 hover:bg-gray-500 rounded-full ms-5" variant="ghost">
+                <Button {...props} class="bg-gray-400 hover:bg-gray-500 rounded-full ms-5" variant="ghost" aria-label="Create new column">
                     <Plus />
                 </Button>
             {/snippet}

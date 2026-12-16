@@ -70,8 +70,8 @@
         // all form fields are filled out by the time the submit button is clicked.
         await api.createProject({
             title: data.title,
+            description: data.description,
             subsystem: data.subsystem!,
-            status: data.status,
             priority: data.priority,
             startDate: data.startDate.toString(),
             deadline: data.dueDate!.toString()
@@ -99,14 +99,14 @@
     {/if}
     {#if data.page === 0}
         <Label for="new-project-name">Project Name</Label>
-        <Input class="text-sm" type="text" autocomplete="off" placeholder="Formula SAE Engine Development" required bind:value={data.title} />
+        <Input id="new-project-name" class="text-sm" type="text" autocomplete="off" placeholder="Formula SAE Engine Development" required bind:value={data.title} />
         <Label for="new-project-description">Description</Label>
-        <Textarea name="project-description" class="resize-none h-18.75 text-sm lg:h-37.5 lg:max-h-37.5" placeholder="Describe the project's goals and objectives." />
+        <Textarea id="new-project-description" name="project-description" bind:value={data.description} class="resize-none h-18.75 text-sm lg:h-37.5 lg:max-h-37.5" placeholder="Describe the project's goals and objectives." />
         <div class="flex flex-col lg:grid grid-cols-6 gap-3">
             <div class="grid col-span-3 gap-3">
                 <Label for="new-project-subsystem">Subsystem</Label>
                 <Select type="single" name="new-project-subsystem" bind:value={data.subsystem} required>
-                    <SelectTrigger class="bg-background w-full">{subsystemSelectText}</SelectTrigger>
+                    <SelectTrigger id="new-project-subsystem" class="bg-background w-full">{subsystemSelectText}</SelectTrigger>
                     <SelectContent>
                         <SelectGroup>
                             {#each Object.entries(config.systems) as [system, subsystems], i (i)}
@@ -128,7 +128,7 @@
             <div class="grid col-span-2 gap-3">
                 <Label for="new-project-status">Status</Label>
                 <Select name="new-project-status" type="single" bind:value={data.status}>
-                    <SelectTrigger class="bg-background w-full">{statusSelectText}</SelectTrigger>
+                    <SelectTrigger id="new-project-status" class="bg-background w-full">{statusSelectText}</SelectTrigger>
                     <SelectContent>
                         {#each Object.values(ProjectStatus) as value, i (i)}
                             <SelectItem label={value} {value} disabled={data.status === value}>{value}</SelectItem>
@@ -143,6 +143,7 @@
                         <Button
                             class={data.priority === value ? "opacity-100! bg-amber-500 hover:bg-amber-500" : "text-foreground bg-gray-300 hover:bg-gray-500"}
                             disabled={data.priority === value}
+                            aria-label={value}
                             onclick={() => data.priority = value}>
                             {value.substring(0, 1)}
                         </Button>
@@ -156,6 +157,7 @@
             <Input
                 class="text-sm"
                 type="email"
+                id="new-project-members"
                 name="new-project-members"
                 autocomplete="off"
                 placeholder="Enter an email"
@@ -173,7 +175,8 @@
                         class="p-0 m-0 h-6 w-4 hover:text-red-500"
                         size="icon-sm"
                         variant="ghost"
-                        onclick={() => data.members.splice(data.members.indexOf(member, 1))}
+                        aria-label="Remove {member}"
+                        onclick={() => data.members.splice(i, 1)}
                     >
                         <X />
                     </Button>

@@ -1,16 +1,13 @@
 <script lang="ts">
     import CalendarClock from "@lucide/svelte/icons/calendar-clock";
     import CalendarDays from "@lucide/svelte/icons/calendar-days";
-    import CircleUser from "@lucide/svelte/icons/circle-user";
     import ClipboardList from "@lucide/svelte/icons/clipboard-list";
     import Clock from "@lucide/svelte/icons/clock";
     import Folder from "@lucide/svelte/icons/folder";
     import GraduationCap from "@lucide/svelte/icons/graduation-cap";
     import ListChecks from "@lucide/svelte/icons/list-checks";
-    import Mail from "@lucide/svelte/icons/mail";
     import Megaphone from "@lucide/svelte/icons/megaphone";
     import Presentation from "@lucide/svelte/icons/presentation";
-    import Settings from "@lucide/svelte/icons/settings";
     import ShoppingCart from "@lucide/svelte/icons/shopping-cart";
     import UserCog from "@lucide/svelte/icons/user-cog";
 
@@ -59,9 +56,6 @@
             <div class="flex flex-col gap-2">
                 <SidebarButton title="Projects" url="/projects" icon={Folder} />
                 <SidebarButton title="Orders" url="/orders" icon={ShoppingCart} />
-                <SidebarButton title="Inbox" url="/mail" icon={Mail} />
-                <SidebarButton title="Profile" url="/profile" icon={CircleUser} />
-                <SidebarButton title="Settings" url="/settings" icon={Settings} />
             </div>
         </CardContent>
         <CardHeader class="mt-4">
@@ -100,7 +94,7 @@
                     <div class="p-8 rounded-sm bg-background">
                         {#if data.tasks.length}
                             {#each data.tasks as x, i (i)}
-                                <TaskCard data={x} />)
+                                <TaskCard data={x} />
                             {/each}
                         {:else}
                             <Empty>
@@ -130,7 +124,7 @@
                     <!-- TODO: Replace this with something else. -->
                     {#if data.announcements.length}
                         {#each data.announcements as x, i (i)}
-                            <AnnouncementCard data={x} />)
+                            <AnnouncementCard data={x} />
                         {/each}
                     {:else}
                         <Empty>
@@ -157,7 +151,7 @@
                     <!-- TODO: Replace this with something else. -->
                     {#if data.deadlines.length}
                         {#each data.deadlines as x, i (i)}
-                            <DeadlineCard data={x} />)
+                            <DeadlineCard data={x} />
                         {/each}
                     {:else}
                         <Empty>
@@ -183,7 +177,7 @@
                 <CardContent>
                     {#if data.events.length}
                         {#each data.events as x, i (i)}
-                            <EventCard data={x} />)
+                            <EventCard data={x} />
                         {/each}
                     {:else}
                         <Empty>
