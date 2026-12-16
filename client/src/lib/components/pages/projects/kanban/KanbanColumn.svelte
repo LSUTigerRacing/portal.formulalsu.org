@@ -1,51 +1,62 @@
 <script lang="ts">
-    import CircleSmall from "@lucide/svelte/icons/circle-small";
-    import Ellipsis from "@lucide/svelte/icons/ellipsis";
     import Plus from "@lucide/svelte/icons/plus";
 
     import { Button } from "$lib/components/ui/button";
-    import {
-        Card,
-        CardContent,
-        CardHeader,
-        CardFooter
-    } from "$lib/components/ui/card";
-    import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "$lib/components/ui/dropdown-menu";
+    import { Input } from "$lib/components/ui/input";
 
     import KanbanCard from "./KanbanCard.svelte";
+    import { hex } from "./helpers.ts";
 
     import type { TRAPI } from "@/common/typings/api.ts";
 
-    const { column }: { column: TRAPI.ProjectColumn } = $props();
+    const { column, onOpen, onAdd }: {
+        column: TRAPI.ProjectColumn
+        onOpen: (taskId: string) => void
+        onAdd: (columnId: string, title: string) => void
+    } = $props();
 
-    const color = $derived(`#${column.color.toString(16).padStart(6, "0")}`);
+    let adding = $state(false);
+    let title = $state("");
+
+    function submit(event: SubmitEvent): void {
+        event.preventDefault();
+        if (!title.trim()) return;
+        onAdd(column.id, title.trim());
+        title = "";
+    }
 </script>
 
-<Card class="gap-2 px-2 py-0">
-    <CardHeader class="flex items-center text-sm font-semibold ps-1 pe-0 pt-2">
-        <CircleSmall {color} fill={color} />
+<section aria-labelledby="column-{column.id}" class="w-[78vw] sm:w-72 shrink-0 snap-start rounded-lg bg-muted/70 p-2 flex flex-col">
+    <h2 id="column-{column.id}" class="flex items-center gap-2 px-2 py-1.5 font-sans text-sm font-semibold tracking-normal">
+        <span class="size-2.5 rounded-full" style:background-color={hex(column.color)} aria-hidden="true"></span>
         {column.title}
-        <div class="grow"></div>
-        <DropdownMenu>
-            <DropdownMenuTrigger>
-                {#snippet child({ props })}
-                    <Button {...props} size="icon" variant="ghost" class="h-8 w-8 p-0" aria-label="Column options">
-                        <Ellipsis />
-                    </Button>
-                {/snippet}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent></DropdownMenuContent>
-        </DropdownMenu>
-    </CardHeader>
-    <CardContent class="max-h-[50dvh] px-0.5 overflow-y-auto flex flex-col gap-2">
+        <span class="text-muted-foreground font-medium tabular-nums">{column.tasks.length}</span>
+    </h2>
+
+    <ul class="flex flex-col gap-2 mt-1 min-h-2">
         {#each column.tasks as task (task.id)}
-            <KanbanCard {task} />
+            <li><KanbanCard {task} onOpen={() => onOpen(task.id)} /></li>
         {/each}
-    </CardContent>
-    <CardFooter class="p-0 ps-2 pb-2">
-        <Button variant="ghost" class="w-full flex justify-start">
-            <Plus />
-            Add a card
+    </ul>
+
+    {#if adding}
+        <form onsubmit={submit} class="mt-2 grid gap-2">
+            <Input
+                bind:value={title}
+                placeholder="What needs doing?"
+                aria-label="New task in {column.title}"
+                class="bg-card"
+                autofocus
+                onkeydown={event => event.key === "Escape" && (adding = false)}
+            />
+            <div class="flex gap-2">
+                <Button type="submit" size="sm">Add task</Button>
+                <Button type="button" size="sm" variant="ghost" onclick={() => (adding = false)}>Cancel</Button>
+            </div>
+        </form>
+    {:else}
+        <Button variant="ghost" class="mt-1 justify-start text-muted-foreground" onclick={() => (adding = true)}>
+            <Plus aria-hidden="true" /> Add a task
         </Button>
-    </CardFooter>
-</Card>
+    {/if}
+</section>

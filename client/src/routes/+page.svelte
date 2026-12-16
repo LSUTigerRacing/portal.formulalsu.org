@@ -1,23 +1,22 @@
 <script lang="ts">
-    import SplashButton from "$lib/components/pages/home/SplashButton.svelte";
+    import { Button } from "$lib/components/ui/button";
 
     import Hero from "$lib/img/backgrounds/hero.webp";
     import Logo from "$lib/img/logos/logo_white.webp";
 </script>
 
-<!-- for accessibility scoring on homepage -->
-<h1 class="hidden">Home</h1>
+<svelte:head>
+    <title>TigerRacing team portal</title>
+</svelte:head>
 
-<!-- Backdrop -->
-<div class="fixed w-screen h-screen overflow-hidden bg-cover" style="background-image: url({Hero});"></div>
-<div class="fixed bg-[#00000060] backdrop-blur-xs w-screen h-screen"></div>
-
-<!-- Buttons -->
-<div class="fixed flex flex-col justify-center items-center w-screen h-screen">
-    <img src={Logo} alt="TigerRacing splash logo" class="size-max mb-10 px-10" />
-    <div class="flex flex-col md:flex-row justify-center items-center gap-2">
-        <SplashButton text="Log In" url="/login" />
-        <SplashButton text="Wiki" url="https://wiki.formulalsu.org" />
-        <SplashButton text="Apply" url="https://formulalsu.org/join" />
+<main class="relative min-h-dvh grid place-items-center bg-board bg-cover bg-center px-6" style="background-image: url({Hero});">
+    <div class="absolute inset-0 bg-board/75" aria-hidden="true"></div>
+    <div class="relative flex flex-col items-center text-center text-board-foreground">
+        <img src={Logo} alt="TigerRacing" class="w-full max-w-md" />
+        <h1 class="mt-6 text-xl font-medium text-board-muted">The team portal for LSU Tiger Racing</h1>
+        <div class="mt-8 flex flex-col sm:flex-row gap-3">
+            <Button href="/login" size="lg" class="bg-secondary text-secondary-foreground hover:bg-secondary/90 font-semibold">Sign in</Button>
+            <Button href="https://formulalsu.org/join" size="lg" variant="outline" class="bg-transparent text-board-foreground border-board-muted hover:bg-white/10 hover:text-board-foreground">Apply to join</Button>
+        </div>
     </div>
-</div>
+</main>

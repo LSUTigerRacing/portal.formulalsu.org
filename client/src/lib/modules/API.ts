@@ -69,9 +69,8 @@ export class API extends Axios {
      * Fetch all orders.
      */
     fetchOrders = async () =>
-        await this.get<Array<Pick<TRAPI.Order, "id" | "requesterId" | "name" | "subsystem" | "status" | "deadline">>>(
-            "/orders/list"
-        );
+        // The UI is built against the documented contract; the API's OrderSummaryDto doesn't return price/reviews yet.
+        await this.get<Array<Omit<TRAPI.Order, "items" | "notes">>>("/orders/list");
 
     /**
      * Fetch a specific order.
