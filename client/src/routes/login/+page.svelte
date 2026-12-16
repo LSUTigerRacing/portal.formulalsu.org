@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { dev } from "$app/environment";
+
     import { Button } from "$lib/components/ui/button";
 
     import Logo from "$lib/img/logos/logo_white.webp";
@@ -25,6 +27,13 @@
                 <img src={Google} alt="" class="size-5" />
                 Continue with Google
             </Button>
+
+            {#if dev}
+                <!-- `dev` is a build-time constant, so production builds drop this button entirely. -->
+                <Button href="/dashboard" variant="outline" size="lg" class="mt-3 w-full h-12 bg-transparent text-board-foreground border-dashed border-board-muted hover:bg-white/10 hover:text-board-foreground">
+                    Skip sign-in (dev only)
+                </Button>
+            {/if}
 
             <p class="mt-6 text-sm text-board-muted">
                 Not on the team yet?
