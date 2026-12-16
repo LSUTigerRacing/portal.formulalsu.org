@@ -29,21 +29,27 @@ In the root directory, run the following command to install npm packages for all
 bun i
 ```
 
-Populate the contents of `database/.env` as appropriate.
+Populate the contents of `database/.env` as appropriate (see `database/.env.example`).
 ```env
 # Supabase Database URL
 DATABASE_URL=""
 ```
 
-## Development
-To run the client, run the following command in the `frontend` directory.
-```sh
-bun dev
+Populate the contents of `api/TRFSAE.MemberPortal.API/.env` as appropriate. It is loaded on startup when running from that directory.
+```env
+SupabaseUrl=""
+SupabaseKey=""
 ```
 
-To run the server, run the following command in `backend/TRFSAE.MemberPortal.API/`.
+## Development
+To run the API, run the following command in `api/TRFSAE.MemberPortal.API/`. It listens on `http://localhost:5096`.
 ```sh
 dotnet run
+```
+
+To run the client, run the following command in the `client` directory. It is served on `http://127.0.0.1:3000` and proxies `/api` requests to the API.
+```sh
+bun dev
 ```
 
 ## Production
