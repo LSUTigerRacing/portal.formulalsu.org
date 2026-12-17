@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { dev } from "$app/environment";
-
     import { Button } from "$lib/components/ui/button";
 
     import Logo from "$lib/img/logos/logo_white.webp";
     import LoginBg from "$lib/img/backgrounds/login.webp";
     import Google from "$lib/img/logos/google.svg";
+
+    const { data, form } = $props();
 </script>
 
 <svelte:head>
@@ -22,14 +22,30 @@
             <h1 class="text-3xl font-semibold">Sign in to the team portal</h1>
             <p class="mt-2 text-board-muted">Use your LSU Google account. Members only.</p>
 
-            <!-- The auth endpoint is served by the API, so skip the SvelteKit router with a full page load. -->
-            <Button href="/api/auth/google" data-sveltekit-reload size="lg" class="mt-8 w-full h-12 bg-card text-foreground hover:bg-card/90 text-base font-semibold">
-                <img src={Google} alt="" class="size-5" />
-                Continue with Google
-            </Button>
+            {#if data.signedInAs}
+                <p class="mt-6 rounded-md border border-board-muted/40 p-4 text-sm" role="status">
+                    You're signed in as <strong class="break-all">{data.signedInAs}</strong>, but that account doesn't have access to the portal.
+                    Ask the team's head admin to add it. If they just did, sign in again.
+                </p>
+                <form method="POST" action="/logout">
+                    <Button type="submit" size="lg" class="mt-4 w-full h-12 bg-card text-foreground hover:bg-card/90 text-base font-semibold">Sign out and try again</Button>
+                </form>
+            {:else}
+                {#if data.failed || form?.message}
+                    <p class="mt-6 text-sm text-secondary" role="alert">{form?.message ?? "Sign-in didn't finish. Try again."}</p>
+                {/if}
+                <!-- A plain form post: the server starts the Google round trip and redirects there. -->
+                <form method="POST" action="?/google">
+                    <input type="hidden" name="next" value={data.next ?? ""} />
+                    <Button type="submit" size="lg" class="mt-8 w-full h-12 bg-card text-foreground hover:bg-card/90 text-base font-semibold">
+                        <img src={Google} alt="" class="size-5" />
+                        Continue with Google
+                    </Button>
+                </form>
+            {/if}
 
-            {#if dev}
-                <!-- `dev` is a build-time constant, so production builds drop this button entirely. -->
+            {#if data.canSkip}
+                <!-- Only in local development without Supabase configured. -->
                 <Button href="/dashboard" variant="outline" size="lg" class="mt-3 w-full h-12 bg-transparent text-board-foreground border-dashed border-board-muted hover:bg-white/10 hover:text-board-foreground">
                     Skip sign-in (dev only)
                 </Button>

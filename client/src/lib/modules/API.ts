@@ -1,4 +1,8 @@
 // oxlint-disable typescript/explicit-function-return-type
+import { browser } from "$app/environment";
+import { env } from "$env/dynamic/public";
+import { cookieDomain } from "$lib/auth";
+import { createBrowserClient } from "@supabase/ssr";
 import axios, { Axios, mergeConfig, type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 import type { TRAPI } from "@/common/typings/api.ts";
@@ -45,6 +49,14 @@ type FetchProjectsResponse = Array<
     }
 >;
 
+// Reads the same shared sign-in cookie as the server and keeps the token fresh between page loads.
+const supabase =
+    browser && env.PUBLIC_SUPABASE_URL && env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        ? createBrowserClient(env.PUBLIC_SUPABASE_URL, env.PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+              cookieOptions: { domain: cookieDomain(location.hostname) }
+          })
+        : null;
+
 /**
  * Interface to interact with the TigerRacing API.
  */
@@ -58,6 +70,13 @@ export class API extends Axios {
                 validateStatus: status => status >= 200 && status < 400
             })
         );
+
+        // The API refuses requests without a valid sign-in token.
+        this.interceptors.request.use(async config => {
+            const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+            if (token) config.headers.Authorization = `Bearer ${token}`;
+            return config;
+        });
     }
 
     /**

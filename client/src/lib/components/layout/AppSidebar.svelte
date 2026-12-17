@@ -4,6 +4,8 @@
     import ExternalLink from "@lucide/svelte/icons/external-link";
     import FolderKanban from "@lucide/svelte/icons/folder-kanban";
     import House from "@lucide/svelte/icons/house";
+    import KeyRound from "@lucide/svelte/icons/key-round";
+    import LogOut from "@lucide/svelte/icons/log-out";
     import Package from "@lucide/svelte/icons/package";
     import Route from "@lucide/svelte/icons/route";
     import Users from "@lucide/svelte/icons/users";
@@ -35,6 +37,11 @@
         { title: "Projects", href: "/projects", icon: FolderKanban },
         { title: "Orders", href: "/orders", icon: Package }
     ];
+
+    // Signed-in person and their apps, from the (app) layout's server load. Sample data in local dev without Supabase.
+    const me = $derived(page.data.member ?? { name: sampleMe.name, avatar: sampleMe.avatar });
+    const isAdmin = $derived(page.data.member?.access.portal === "admin");
+    const apps = $derived([...(page.data.apps ?? []), ...teamApps]);
 
     const sidebar = useSidebar();
 
@@ -79,6 +86,9 @@
             <SidebarGroupContent>
                 <SidebarMenu>
                     {@render navItem({ title: "Members", href: "/members", icon: Users })}
+                    {#if isAdmin}
+                        {@render navItem({ title: "App access", href: "/access", icon: KeyRound })}
+                    {/if}
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>
@@ -87,7 +97,7 @@
             <SidebarGroupLabel>Team apps</SidebarGroupLabel>
             <SidebarGroupContent>
                 <SidebarMenu>
-                    {#each teamApps as app (app.url)}
+                    {#each apps as app (app.url)}
                         <SidebarMenuItem>
                             <SidebarMenuButton>
                                 {#snippet child({ props })}
@@ -111,17 +121,31 @@
                     {#snippet child({ props })}
                         <a href="/profile" onclick={close} {...props}>
                             <Avatar class="size-8">
-                                <AvatarImage src={sampleMe.avatar} alt="" />
-                                <AvatarFallback class="bg-secondary text-secondary-foreground text-xs font-semibold">{initials(sampleMe.name)}</AvatarFallback>
+                                <AvatarImage src={me.avatar} alt="" />
+                                <AvatarFallback class="bg-secondary text-secondary-foreground text-xs font-semibold">{initials(me.name)}</AvatarFallback>
                             </Avatar>
                             <span class="flex flex-col leading-tight">
-                                <span class="font-semibold text-foreground">{sampleMe.name}</span>
+                                <span class="font-semibold text-foreground">{me.name}</span>
                                 <span class="text-xs text-muted-foreground">My profile</span>
                             </span>
                         </a>
                     {/snippet}
                 </SidebarMenuButton>
             </SidebarMenuItem>
+            {#if page.data.member}
+                <SidebarMenuItem>
+                    <form method="POST" action="/logout">
+                        <SidebarMenuButton>
+                            {#snippet child({ props })}
+                                <button type="submit" {...props}>
+                                    <LogOut />
+                                    <span>Sign out</span>
+                                </button>
+                            {/snippet}
+                        </SidebarMenuButton>
+                    </form>
+                </SidebarMenuItem>
+            {/if}
         </SidebarMenu>
     </SidebarFooter>
 </Sidebar>

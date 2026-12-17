@@ -3,7 +3,11 @@ using Scalar.AspNetCore;
 using TRFSAE.MemberPortal.API.Interfaces;
 using TRFSAE.MemberPortal.API.Services;
 using dotenv.net;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Tokens;
 
 DotEnv.Load();
 
@@ -38,6 +42,34 @@ builder.Services.AddScoped(provider =>
     return client;
 });
 
+// Sign-in: every request needs a token from the portal's Supabase Auth (Google sign-in, with portal access).
+// The token's signature is checked against Supabase's published keys, which needs asymmetric signing keys
+// (Supabase Dashboard -> Project Settings -> JWT Keys).
+{
+    var supabaseUrl = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
+    // ponytail: keys are cached and refetched every 12h; after a key rotation, restart or wait for the refresh.
+    var keys = new ConfigurationManager<JsonWebKeySet>(
+        $"{supabaseUrl}/auth/v1/.well-known/jwks.json",
+        new JwksRetriever(),
+        new HttpDocumentRetriever { RequireHttps = supabaseUrl.StartsWith("https://") });
+
+    builder.Services.AddAuthentication("Bearer").AddJwtBearer("Bearer", options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = $"{supabaseUrl}/auth/v1",
+            ValidAudience = "authenticated",
+            IssuerSigningKeyResolver = (_, _, _, _) => keys.GetConfigurationAsync().GetAwaiter().GetResult().GetSigningKeys(),
+        };
+    });
+
+    builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireAssertion(ctx => IsPortalMember(ctx.User))
+        .Build());
+}
+
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
@@ -64,11 +96,12 @@ app.UseCors("AllowReactApp");
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
 // app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 // using (var scope = app.Services.CreateScope())
@@ -80,3 +113,19 @@ app.MapControllers();
 // }
 
 app.Run();
+
+// Same rule as the portal's sign-in: a Google sign-in whose token's `access` claim includes the portal.
+static bool IsPortalMember(System.Security.Claims.ClaimsPrincipal user)
+{
+    static JsonElement? Json(System.Security.Claims.ClaimsPrincipal user, string type) =>
+        user.FindFirst(type)?.Value is { } value ? JsonDocument.Parse(value).RootElement : null;
+
+    return Json(user, "app_metadata")?.TryGetProperty("provider", out var provider) == true && provider.GetString() == "google"
+        && Json(user, "access")?.TryGetProperty("portal", out _) == true;
+}
+
+sealed class JwksRetriever : IConfigurationRetriever<JsonWebKeySet>
+{
+    public async Task<JsonWebKeySet> GetConfigurationAsync(string address, IDocumentRetriever retriever, CancellationToken cancel) =>
+        new(await retriever.GetDocumentAsync(address, cancel));
+}

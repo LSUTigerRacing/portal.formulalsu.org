@@ -96,12 +96,12 @@
 <section aria-labelledby="apps-heading" class="mt-10">
     <h2 id="apps-heading" class="text-lg font-semibold mb-3">Team apps</h2>
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {#each teamApps as app (app.url)}
+        {#each [...data.apps, ...teamApps] as app (app.url)}
             <li>
                 <a href={app.url} target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 rounded-lg border bg-card px-4 py-3 hover:border-primary/40 hover:bg-accent/40 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span class="grow">
                         <span class="block font-semibold">{app.name}</span>
-                        <span class="block text-sm text-muted-foreground">{app.description}</span>
+                        {#if "description" in app}<span class="block text-sm text-muted-foreground">{app.description}</span>{/if}
                     </span>
                     <ExternalLink class="size-4 mt-1 text-muted-foreground shrink-0" aria-label="opens in a new tab" />
                 </a>

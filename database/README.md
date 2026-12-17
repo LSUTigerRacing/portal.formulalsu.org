@@ -7,6 +7,7 @@ database/
 ├─ src/
 │  ├─ drizzle.config.ts   # drizzle-kit config (reads DATABASE_URL)
 │  └─ models/             # Table, enum, and relation definitions
+├─ sql/                   # Run by hand in the Supabase SQL editor: sign-in token hook and its seed
 └─ .env.example           # Copy to .env and set DATABASE_URL
 ```
 
