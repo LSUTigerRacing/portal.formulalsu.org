@@ -22,13 +22,14 @@ var builder = WebApplication.CreateBuilder(args);
     // builder.Services.AddScoped<IGoogleSheetsService, GoogleSheetsService>();
 }
 
-// register Supabase client as scoped for reuse across project
-builder.Services.AddScoped(provider =>
+// One Supabase client for the whole app. It holds no per-user state (it signs every request with the
+// secret key), and building one per request opened a realtime socket on each call.
+builder.Services.AddSingleton(provider =>
 {
     var options = new SupabaseOptions
     {
-        AutoConnectRealtime = true,
-        AutoRefreshToken = true,
+        AutoConnectRealtime = false,
+        AutoRefreshToken = false,
     };
 
     var url = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
