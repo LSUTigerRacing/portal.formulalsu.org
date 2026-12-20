@@ -35,7 +35,7 @@ Populate the contents of `database/.env` as appropriate (see `database/.env.exam
 DATABASE_URL=""
 ```
 
-Populate the contents of `api/TRFSAE.MemberPortal.API/.env` as appropriate. It is loaded on startup when running from that directory.
+Populate the contents of `api/TRFSAE.MemberPortal.API/.env` as appropriate. It is loaded on startup when running from that directory. `SupabaseKey` is the project's secret (service role) key: every table has row-level security on, so any other key reads nothing.
 ```env
 SupabaseUrl=""
 SupabaseKey=""
@@ -55,12 +55,12 @@ bun dev
 ```
 
 ## Production
-To deploy the database schema, navigate to the `database` directory and run the following.
+To apply new database migrations, navigate to the `database` directory and run the following. See `database/README.md` for the one-time setup on an existing database.
 ```sh
-bun run build && bun db:generate && bun db:push
+bun db:migrate
 ```
 
-Be careful if doing this on the production database! Important data could be lost if done incorrectly.\
+Be careful if doing this on the production database! Read the migration SQL first.\
 **Do NOT** run this on the production database without prior approval from [liangricky7](https://github.com/liangricky7) or [DamienVesper](https://github.com/DamienVesper).
 
 ## Contributing

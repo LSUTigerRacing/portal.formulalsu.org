@@ -3,10 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun build src/drizzle.config.ts src/models/*.ts --outdir=dist --entry-naming='[name].[ext]' --target bun --minify",
-    "db:check": "bunx --bun drizzle-kit check",
-    "db:generate": "bunx --bun drizzle-kit generate --config dist/drizzle.config.js",
-    "db:push": "bunx --bun drizzle-kit push --config dist/drizzle.config.js",
+    "db:check": "bunx --bun drizzle-kit check --config src/drizzle.config.ts",
+    "db:generate": "bunx --bun drizzle-kit generate --config src/drizzle.config.ts",
+    "db:migrate": "bunx --bun drizzle-kit migrate --config src/drizzle.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
