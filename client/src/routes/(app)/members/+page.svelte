@@ -1,6 +1,6 @@
 <script lang="ts">
+    import { invalidateAll } from "$app/navigation";
     import Search from "@lucide/svelte/icons/search";
-    import { toast } from "svelte-sonner";
 
     import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar";
     import { Button } from "$lib/components/ui/button";
@@ -12,6 +12,7 @@
     import MemberSheet from "$lib/components/pages/members/MemberSheet.svelte";
 
     import { api } from "$lib/modules/API";
+    import { saveChange, type SaveArgs } from "$lib/save.ts";
     import { initials } from "$lib/utils";
 
     import { System } from "@/common/config/enums.ts";
@@ -46,20 +47,7 @@
     );
     const openUser = $derived(users.find(u => u.id === openId));
 
-    /** Apply a change through the API, or locally only when showing sample data. */
-    async function change(remote: () => Promise<unknown>, local: () => void, done: string): Promise<boolean> {
-        if (!data.sample) {
-            try {
-                await remote();
-            } catch {
-                toast.error("That didn't save. Check your connection and try again.");
-                return false;
-            }
-        }
-        local();
-        toast.success(done, data.sample ? { description: "Sample data: this change isn't saved." } : undefined);
-        return true;
-    }
+    const change = (...args: SaveArgs): Promise<boolean> => saveChange(data.sample, ...args);
 
     const update = (user: TRAPI.User, patch: Partial<TRAPI.User>, done: string): Promise<boolean> =>
         change(() => api.updateUser(user.id, patch), () => Object.assign(user, patch), done);
@@ -70,7 +58,18 @@
 
     async function add(user: Omit<TRAPI.User, "id" | "avatar" | "createdAt" | "updatedAt">): Promise<void> {
         const now = new Date().toISOString();
-        if (await change(() => api.createUser(user), () => users.push({ ...user, id: crypto.randomUUID(), avatar: "", createdAt: now, updatedAt: now }), `Added ${user.name}`)) adding = false;
+        const saved = await change(
+            async () => {
+                await api.createUser(user);
+                // The server assigns the ID, so reload the list rather than guess it.
+                await invalidateAll();
+            },
+            () => {
+                if (data.sample) users.push({ ...user, id: crypto.randomUUID(), avatar: "", createdAt: now, updatedAt: now });
+            },
+            `Added ${user.name}`
+        );
+        if (saved) adding = false;
     }
 </script>
 

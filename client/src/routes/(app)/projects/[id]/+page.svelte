@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { invalidateAll } from "$app/navigation";
     import { page } from "$app/state";
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
     import Search from "@lucide/svelte/icons/search";
@@ -13,7 +14,8 @@
     import TaskSheet from "$lib/components/pages/projects/kanban/TaskSheet.svelte";
     import { ViewMode } from "$lib/components/pages/projects/kanban/helpers.ts";
 
-    import { sampleMe } from "$lib/sample";
+    import { api } from "$lib/modules/API";
+    import { saveChange, type SaveArgs } from "$lib/save.ts";
 
     import { ProjectTaskPriority } from "@/common/config/enums.ts";
 
@@ -35,36 +37,72 @@
 
     const matches = (task: TRAPI.ProjectTask): boolean =>
         task.title.toLowerCase().includes(query.trim().toLowerCase())
-        && (!mineOnly || Boolean(task.assignees?.some(assignee => assignee.name === sampleMe.name)));
+        && (!mineOnly || Boolean(task.assignees?.some(assignee => assignee.name === data.me.name)));
 
     const shown = $derived(columns.map(column => ({ ...column, tasks: column.tasks.filter(matches) })));
     const total = $derived(columns.reduce((sum, column) => sum + column.tasks.length, 0));
     const openTask = $derived(columns.flatMap(column => column.tasks).find(task => task.id === openTaskId));
 
-    function addTask(columnId: string, title: string): void {
-        const column = columns.find(c => c.id === columnId);
-        if (!column) return;
-        column.tasks.push({
-            id: crypto.randomUUID(),
-            projectId: data.project.id,
-            columnId,
-            authorId: sampleMe.id,
-            assignees: [{ name: sampleMe.name, avatar: sampleMe.avatar }],
-            title,
-            priority: ProjectTaskPriority.Medium,
-            completed: false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        });
-    }
+    const change = (...args: SaveArgs): Promise<boolean> => saveChange(data.sample, ...args);
 
-    function moveTask(taskId: string, columnId: string): void {
+    /** Move a task between columns on the page only. */
+    function relocate(taskId: string, columnId: string): void {
         const from = columns.find(column => column.tasks.some(task => task.id === taskId));
         const to = columns.find(column => column.id === columnId);
         if (!from || !to || from === to) return;
         const index = from.tasks.findIndex(task => task.id === taskId);
         const [task] = from.tasks.splice(index, 1);
         to.tasks.push({ ...task!, columnId });
+    }
+
+    function addTask(columnId: string, title: string): void {
+        void change(
+            async () => {
+                await api.createProjectTask(data.project.id, columnId, { title });
+                // The server assigns the task's ID, so reload the board rather than guess it.
+                await invalidateAll();
+            },
+            () => {
+                if (!data.sample) return;
+                columns.find(column => column.id === columnId)?.tasks.push({
+                    id: crypto.randomUUID(),
+                    projectId: data.project.id,
+                    columnId,
+                    authorId: data.me.id,
+                    assignees: [{ name: data.me.name, avatar: data.me.avatar }],
+                    title,
+                    priority: ProjectTaskPriority.Medium,
+                    completed: false,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                });
+            },
+            "Task added"
+        );
+    }
+
+    function moveTask(taskId: string, columnId: string): void {
+        void change(
+            () => api.updateProjectTask(taskId, { columnId }),
+            () => relocate(taskId, columnId),
+            `Moved to ${columns.find(column => column.id === columnId)?.title}`
+        );
+    }
+
+    /** "Mark as done" moves the task to the last column; "Reopen" moves it back to the first. */
+    function toggleTask(taskId: string): void {
+        const task = columns.flatMap(column => column.tasks).find(t => t.id === taskId);
+        if (!task) return;
+        const completed = !task.completed;
+        const columnId = (completed ? columns.at(-1) : columns[0])!.id;
+        void change(
+            () => api.updateProjectTask(taskId, { completed, columnId }),
+            () => {
+                task.completed = completed;
+                relocate(taskId, columnId);
+            },
+            completed ? "Marked as done" : "Reopened"
+        );
     }
 </script>
 
@@ -114,10 +152,5 @@
     {columns}
     onClose={() => (openTaskId = undefined)}
     onMove={moveTask}
-    onToggle={id => {
-        const task = columns.flatMap(column => column.tasks).find(t => t.id === id);
-        if (!task) return;
-        task.completed = !task.completed;
-        moveTask(id, (task.completed ? columns.at(-1) : columns[0])!.id);
-    }}
+    onToggle={toggleTask}
 />

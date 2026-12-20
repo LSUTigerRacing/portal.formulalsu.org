@@ -103,7 +103,12 @@ function order(
         name,
         subsystem,
         status,
-        reviews: reviews.map((value, i) => ({ userId: sampleUsers[i + 4]!.id, value, createdAt: stamp })),
+        reviews: reviews.map((value, i) => ({
+            userId: sampleUsers[i + 4]!.id,
+            name: sampleUsers[i + 4]!.name,
+            value,
+            createdAt: stamp
+        })),
         deadline,
         price: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
         length: items.length,

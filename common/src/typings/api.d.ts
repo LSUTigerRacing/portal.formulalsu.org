@@ -202,6 +202,10 @@ export namespace TRAPI {
          */
         userId: string;
         /**
+         * The reviewer's full name.
+         */
+        name: string;
+        /**
          * Whether the user approved or denied the order.
          */
         value: boolean;

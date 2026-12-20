@@ -9,7 +9,7 @@ import type { TRAPI } from "@/common/typings/api.ts";
 
 // Request bodies. These mirror the API's DTOs.
 type CreateOrderBody = Pick<TRAPI.Order, "name" | "subsystem" | "deadline"> &
-    Partial<Pick<TRAPI.Order, "status" | "notes">>;
+    Partial<Pick<TRAPI.Order, "status" | "notes" | "items">>;
 
 type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "startDate" | "deadline"> &
     Partial<Pick<TRAPI.Project, "description" | "priority" | "status">>;
@@ -87,9 +87,7 @@ export class API extends Axios {
     /**
      * Fetch all orders.
      */
-    fetchOrders = async () =>
-        // The UI is built against the documented contract; the API's OrderSummaryDto doesn't return price/reviews yet.
-        await this.get<Array<Omit<TRAPI.Order, "items" | "notes">>>("/orders/list");
+    fetchOrders = async () => await this.get<Array<Omit<TRAPI.Order, "items" | "notes">>>("/orders/list");
 
     /**
      * Fetch a specific order.
@@ -248,6 +246,11 @@ export class API extends Axios {
      * Create a user.
      * @param data User creation data.
      */
+    /**
+     * Fetch the signed-in member's own record.
+     */
+    fetchMe = async () => await this.get<TRAPI.User>("/users/me");
+
     createUser = async (data: CreateUserBody) =>
         await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/create", data);
 

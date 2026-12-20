@@ -11,18 +11,17 @@
 
     import { teamApps } from "$lib/config/apps";
     import { membershipChecklist } from "$lib/membership.ts";
-    import { sampleMe } from "$lib/sample";
 
     const { data } = $props();
 
-    const todo = membershipChecklist(sampleMe).filter(item => !item.done).length;
+    const todo = $derived(membershipChecklist(data.me).filter(item => !item.done).length);
 
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 </script>
 
 <PageHeader
-    title="{greeting}, {sampleMe.name.split(" ")[0]}"
+    title="{greeting}, {data.me.name.split(" ")[0]}"
     description="Where the season stands and what's on your plate."
     sample={data.sample}
 >
@@ -43,10 +42,12 @@
 <div class="grid gap-8 lg:grid-cols-5 mt-10">
     <section aria-labelledby="tasks-heading" class="lg:col-span-3">
         <div class="flex items-baseline justify-between mb-3">
-            <h2 id="tasks-heading" class="text-lg font-semibold">Your tasks <span class="text-muted-foreground font-sans font-medium tabular-nums">{data.tasks.length}</span></h2>
+            <h2 id="tasks-heading" class="text-lg font-semibold">Your tasks {#if data.tasks}<span class="text-muted-foreground font-sans font-medium tabular-nums">{data.tasks.length}</span>{/if}</h2>
             <a href="/projects" class="text-sm font-semibold text-primary hover:underline underline-offset-4">All projects</a>
         </div>
-        {#if data.tasks.length}
+        {#if !data.tasks}
+            <p class="rounded-lg border border-dashed p-6 text-muted-foreground">Your assigned tasks will show here soon. For now, find them on each project's board.</p>
+        {:else if data.tasks.length}
             <ul class="rounded-lg border bg-card divide-y">
                 {#each data.tasks as task (task.title)}
                     <li>

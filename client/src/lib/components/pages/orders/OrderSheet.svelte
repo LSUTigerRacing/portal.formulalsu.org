@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { page } from "$app/state";
     import Check from "@lucide/svelte/icons/check";
     import ExternalLink from "@lucide/svelte/icons/external-link";
 
@@ -16,7 +17,7 @@
     import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "$lib/components/ui/sheet";
 
     import { api } from "$lib/modules/API";
-    import { orSample, sampleMe, sampleOrders, sampleUsers } from "$lib/sample";
+    import { orSample, sampleOrders } from "$lib/sample";
     import { formatDate, formatMoney } from "$lib/utils";
 
     import OrderStatusBadge from "./OrderStatusBadge.svelte";
@@ -38,25 +39,33 @@
 
     // The list doesn't include line items, so fetch the full order when one is opened.
     let details = $state<Pick<TRAPI.Order, "items" | "notes">>();
+    let failed = $state(false);
+    // Bumped by "Try again" to rerun the fetch below.
+    let attempt = $state(0);
     $effect(() => {
         const current = order;
+        void attempt;
         details = undefined;
+        failed = false;
         if (!current) return;
         if (current.items) {
             details = { items: current.items, notes: current.notes };
             return;
         }
-        void orSample(api.fetchOrder(current.id), sampleOrders.find(o => o.id === current.id)!).then(result => {
-            if (order?.id === current.id) details = result.data;
-        });
+        orSample(api.fetchOrder(current.id), sampleOrders.find(o => o.id === current.id)!)
+            .then(result => {
+                if (order?.id === current.id) details = result.data;
+            })
+            .catch(() => {
+                if (order?.id === current.id) failed = true;
+            });
     });
 
     let confirmDeny = $state(false);
     let busy = $state(false);
 
-    const myReview = $derived(order?.reviews.find(review => review.userId === sampleMe.id));
+    const myReview = $derived(order?.reviews.find(review => review.userId === page.data.me.id));
     const step = $derived(order ? lifecycle.indexOf(order.status) : -1);
-    const reviewer = (id: string): string => sampleUsers.find(user => user.id === id)?.name ?? "A reviewer";
 
     // What the next step is for each status, from the finance team's point of view.
     const nextStep: Partial<Record<OrderStatus, { status: OrderStatus, label: string, done: string }>> = {
@@ -124,6 +133,11 @@
                         {#if details.notes}
                             <p class="mt-3 rounded-md bg-muted/70 px-3 py-2 text-sm">{details.notes}</p>
                         {/if}
+                    {:else if failed}
+                        <p class="text-sm text-muted-foreground" role="alert">
+                            Couldn't load the parts.
+                            <button type="button" class="font-semibold text-primary hover:underline underline-offset-4" onclick={() => attempt++}>Try again</button>
+                        </p>
                     {:else}
                         <p class="text-sm text-muted-foreground">Loading parts…</p>
                     {/if}
@@ -137,7 +151,7 @@
                             {#each order.reviews as r, i (i)}
                                 <li class="flex items-center gap-2">
                                     <span class="font-medium" class:text-go={r.value} class:text-destructive={!r.value}>{r.value ? "Approved" : "Denied"}</span>
-                                    <span class="text-muted-foreground">by {r.userId === sampleMe.id ? "you" : reviewer(r.userId)}</span>
+                                    <span class="text-muted-foreground">by {r.userId === page.data.me.id ? "you" : r.name}</span>
                                 </li>
                             {/each}
                         </ul>

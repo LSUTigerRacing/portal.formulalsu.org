@@ -27,6 +27,11 @@
     } = $props();
 
     let confirmRemove = $state(false);
+    // The switches and role picker change on click. If the save fails, redraw them from `user`, which didn't change.
+    let redraw = $state(0);
+    const save = async (patch: Partial<TRAPI.User>, done: string): Promise<void> => {
+        if (user && !(await onUpdate(user, patch, done))) redraw++;
+    };
 </script>
 
 <Sheet open={Boolean(user)} onOpenChange={open => !open && onClose()}>
@@ -44,31 +49,33 @@
                     <div><dt class="text-muted-foreground">Shirt size</dt><dd class="font-medium">{user.shirtSize ?? "Not set"}</dd></div>
                 </dl>
 
-                <div class="grid gap-2">
-                    <Label for="member-role">Role</Label>
-                    <NativeSelect
-                        id="member-role"
-                        class="w-full"
-                        value={user.role}
-                        onchange={event => onUpdate(user, { role: event.currentTarget.value as Role }, `${user.name} is now ${event.currentTarget.value}`)}
-                    >
-                        {#each Object.values(Role) as role (role)}
-                            <NativeSelectOption value={role}>{role}</NativeSelectOption>
-                        {/each}
-                    </NativeSelect>
-                </div>
+                {#key redraw}
+                    <div class="grid gap-2">
+                        <Label for="member-role">Role</Label>
+                        <NativeSelect
+                            id="member-role"
+                            class="w-full"
+                            value={user.role}
+                            onchange={event => save({ role: event.currentTarget.value as Role }, `${user.name} is now ${event.currentTarget.value}`)}
+                        >
+                            {#each Object.values(Role) as role (role)}
+                                <NativeSelectOption value={role}>{role}</NativeSelectOption>
+                            {/each}
+                        </NativeSelect>
+                    </div>
 
-                <fieldset class="grid gap-3">
-                    <legend class="text-sm font-medium mb-1">Membership</legend>
-                    <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
-                        <Label for="member-fee" class="font-normal">Dues paid</Label>
-                        <Switch id="member-fee" checked={user.feeStatus} onCheckedChange={checked => onUpdate(user, { feeStatus: checked }, checked ? "Marked dues as paid" : "Marked dues as unpaid")} />
-                    </div>
-                    <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
-                        <Label for="member-hazing" class="font-normal">Hazing certificate on file</Label>
-                        <Switch id="member-hazing" checked={user.hazingStatus} onCheckedChange={checked => onUpdate(user, { hazingStatus: checked }, checked ? "Certificate marked on file" : "Certificate marked missing")} />
-                    </div>
-                </fieldset>
+                    <fieldset class="grid gap-3">
+                        <legend class="text-sm font-medium mb-1">Membership</legend>
+                        <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+                            <Label for="member-fee" class="font-normal">Dues paid</Label>
+                            <Switch id="member-fee" checked={user.feeStatus} onCheckedChange={checked => save({ feeStatus: checked }, checked ? "Marked dues as paid" : "Marked dues as unpaid")} />
+                        </div>
+                        <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+                            <Label for="member-hazing" class="font-normal">Hazing certificate on file</Label>
+                            <Switch id="member-hazing" checked={user.hazingStatus} onCheckedChange={checked => save({ hazingStatus: checked }, checked ? "Certificate marked on file" : "Certificate marked missing")} />
+                        </div>
+                    </fieldset>
+                {/key}
             </div>
             <SheetFooter class="border-t">
                 <Button variant="outline" class="text-destructive hover:text-destructive" onclick={() => (confirmRemove = true)}>Remove from team</Button>

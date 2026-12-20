@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { toast } from "svelte-sonner";
 
     import { Button } from "$lib/components/ui/button";
     import { Label } from "$lib/components/ui/label";
@@ -45,10 +44,7 @@
                         id="task-column"
                         class="w-full"
                         value={task.columnId}
-                        onchange={event => {
-                            onMove(task.id, event.currentTarget.value);
-                            toast.success(`Moved to ${columnTitle(event.currentTarget.value)}`);
-                        }}
+                        onchange={event => onMove(task.id, event.currentTarget.value)}
                     >
                         {#each columns as column (column.id)}
                             <NativeSelectOption value={column.id}>{column.title}</NativeSelectOption>
@@ -59,10 +55,7 @@
             <SheetFooter>
                 <Button
                     variant={task.completed ? "outline" : "default"}
-                    onclick={() => {
-                        onToggle(task.id);
-                        toast.success(task.completed ? "Marked as done" : "Reopened");
-                    }}
+                    onclick={() => onToggle(task.id)}
                 >{task.completed ? "Reopen task" : "Mark as done"}</Button>
             </SheetFooter>
         {/if}

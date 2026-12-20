@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { invalidateAll } from "$app/navigation";
     import { getLocalTimeZone, today } from "@internationalized/date";
 
     import AlertCircle from "@lucide/svelte/icons/alert-circle";
@@ -75,8 +76,10 @@
             priority: data.priority,
             startDate: data.startDate.toString(),
             deadline: data.dueDate!.toString()
-        }).then(() => {
+        }).then(async () => {
             newProjectModalOpen = false;
+            // Rerun the page's load so the new project shows in the list.
+            await invalidateAll();
         }).catch(err => {
             console.error(err);
             data.error = "We couldn't create your project. Please notify an admin if the issue persists.";

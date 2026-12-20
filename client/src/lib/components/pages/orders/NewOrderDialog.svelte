@@ -9,7 +9,7 @@
     import { NativeSelect, NativeSelectOption } from "$lib/components/ui/native-select";
     import { Textarea } from "$lib/components/ui/textarea";
 
-    import { sampleMe } from "$lib/sample";
+    import { page } from "$app/state";
     import { formatMoney } from "$lib/utils";
 
     import { REQUIRED_APPROVALS } from "./status.ts";
@@ -27,7 +27,7 @@
     } = $props();
 
     const blankItem = (): TRAPI.OrderItem => ({ id: crypto.randomUUID(), name: "", partNumber: "", supplier: "", url: "", quantity: 1, price: 0 });
-    const blank = (): Draft => ({ name: "", subsystem: sampleMe.subsystem, deadline: "", notes: "", items: [blankItem()] });
+    const blank = (): Draft => ({ name: "", subsystem: page.data.me.subsystem, deadline: "", notes: "", items: [blankItem()] });
 
     let draft = $state(blank());
     let submitting = $state(false);

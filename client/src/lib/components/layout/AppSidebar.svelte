@@ -26,7 +26,6 @@
     } from "$lib/components/ui/sidebar";
 
     import { teamApps } from "$lib/config/apps";
-    import { sampleMe } from "$lib/sample";
     import { initials } from "$lib/utils";
 
     import Logo from "$lib/img/logos/logo.webp";
@@ -39,8 +38,8 @@
     ];
 
     // Signed-in person and their apps, from the (app) layout's server load. Sample data in local dev without Supabase.
-    const me = $derived(page.data.member ?? { name: sampleMe.name, avatar: sampleMe.avatar });
-    const isAdmin = $derived(page.data.member?.access.portal === "admin");
+    // The Google profile (with photo) when signed in, else the member record (the sample member in local dev).
+    const me = $derived(page.data.member ?? page.data.me);
     const apps = $derived([...(page.data.apps ?? []), ...teamApps]);
 
     const sidebar = useSidebar();
@@ -81,17 +80,20 @@
             </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-            <SidebarGroupLabel>Admin</SidebarGroupLabel>
-            <SidebarGroupContent>
-                <SidebarMenu>
-                    {@render navItem({ title: "Members", href: "/members", icon: Users })}
-                    {#if isAdmin}
-                        {@render navItem({ title: "App access", href: "/access", icon: KeyRound })}
-                    {/if}
-                </SidebarMenu>
-            </SidebarGroupContent>
-        </SidebarGroup>
+        <!-- Admins only. `isAdmin` is also true in local development without Supabase, so Members can be tested. -->
+        {#if page.data.isAdmin}
+            <SidebarGroup>
+                <SidebarGroupLabel>Admin</SidebarGroupLabel>
+                <SidebarGroupContent>
+                    <SidebarMenu>
+                        {@render navItem({ title: "Members", href: "/members", icon: Users })}
+                        {#if page.data.member}
+                            {@render navItem({ title: "App access", href: "/access", icon: KeyRound })}
+                        {/if}
+                    </SidebarMenu>
+                </SidebarGroupContent>
+            </SidebarGroup>
+        {/if}
 
         <SidebarGroup>
             <SidebarGroupLabel>Team apps</SidebarGroupLabel>

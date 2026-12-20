@@ -1,8 +1,7 @@
 <script lang="ts">
     import Search from "@lucide/svelte/icons/search";
-    import { toast } from "svelte-sonner";
 
-    import { goto } from "$app/navigation";
+    import { goto, invalidateAll } from "$app/navigation";
     import { page } from "$app/state";
 
     import { Button } from "$lib/components/ui/button";
@@ -17,7 +16,7 @@
     import { REQUIRED_APPROVALS } from "$lib/components/pages/orders/status";
 
     import { api } from "$lib/modules/API";
-    import { sampleMe } from "$lib/sample";
+    import { saveChange, type SaveArgs } from "$lib/save.ts";
     import { formatMoney } from "$lib/utils";
 
     import { OrderStatus } from "@/common/config/enums.ts";
@@ -65,29 +64,13 @@
         void goto(url, { replaceState: true, noScroll: true, keepFocus: true });
     }
 
-    /**
-     * Run an API change, then apply it locally. With sample data there's nothing to save to, so apply it locally only.
-     */
-    async function change(remote: () => Promise<unknown>, local: () => void, done: string, detail?: () => string): Promise<void> {
-        if (data.sample) {
-            local();
-            toast.success(done, { description: [detail?.(), "Sample data: this change isn't saved."].filter(Boolean).join(" ") });
-            return;
-        }
-        try {
-            await remote();
-            local();
-            toast.success(done, { description: detail?.() });
-        } catch {
-            toast.error("That didn't save. Check your connection and try again.");
-        }
-    }
+    const change = (...args: SaveArgs): Promise<boolean> => saveChange(data.sample, ...args);
 
-    function review(order: Order, approve: boolean): Promise<void> {
-        return change(
+    async function review(order: Order, approve: boolean): Promise<void> {
+        await change(
             () => api.createOrderReview(order.id, approve),
             () => {
-                order.reviews.push({ userId: sampleMe.id, value: approve, createdAt: new Date().toISOString() });
+                order.reviews.push({ userId: data.me.id, name: data.me.name, value: approve, createdAt: new Date().toISOString() });
                 if (!approve) order.status = OrderStatus.Denied;
                 else if (order.reviews.filter(r => r.value).length >= REQUIRED_APPROVALS) order.status = OrderStatus.Approved;
             },
@@ -103,29 +86,38 @@
         };
     }
 
-    function advance(order: Order, status: OrderStatus, done: string): Promise<void> {
-        return change(() => api.updateOrder(order.id, { status }), () => (order.status = status), done);
+    async function advance(order: Order, status: OrderStatus, done: string): Promise<void> {
+        await change(() => api.updateOrder(order.id, { status }), () => (order.status = status), done);
     }
 
     async function create(draft: Pick<TRAPI.Order, "name" | "subsystem" | "deadline" | "notes" | "items">): Promise<void> {
-        const n = Math.max(0, ...orders.map(o => Number(o.orderId.split("-")[1]))) + 1;
-        await change(
-            () => api.createOrder({ name: draft.name, subsystem: draft.subsystem, deadline: draft.deadline, notes: draft.notes }),
-            () => orders.unshift({
-                ...draft,
-                id: crypto.randomUUID(),
-                orderId: `TR26-${String(n).padStart(3, "0")}`,
-                requesterId: sampleMe.id,
-                requester: { displayName: sampleMe.name, subsystem: sampleMe.subsystem },
-                status: OrderStatus.Pending,
-                reviews: [],
-                price: draft.items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-                length: draft.items.length,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-            }),
+        const saved = await change(
+            async () => {
+                await api.createOrder(draft);
+                // The server assigns the ID and order number, so reload the list rather than guess them.
+                await invalidateAll();
+            },
+            () => {
+                if (!data.sample) return;
+                const n = Math.max(0, ...orders.map(o => Number(o.orderId.split("-")[1]) || 0)) + 1;
+                orders.unshift({
+                    ...draft,
+                    id: crypto.randomUUID(),
+                    orderId: `TR${String(new Date().getFullYear()).slice(2)}-${String(n).padStart(3, "0")}`,
+                    requesterId: data.me.id,
+                    requester: { displayName: data.me.name, subsystem: data.me.subsystem },
+                    status: OrderStatus.Pending,
+                    reviews: [],
+                    price: draft.items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+                    length: draft.items.length,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                });
+            },
             "Request submitted for review"
         );
+        // Keep the form open with everything they typed if it didn't save.
+        if (!saved) return;
         stage = 1;
         setParam("new");
     }

@@ -14,13 +14,14 @@
 
     import { membershipChecklist } from "$lib/membership.ts";
     import { api } from "$lib/modules/API";
-    import { sampleMe } from "$lib/sample";
     import { initials } from "$lib/utils";
 
     import { ShirtSize } from "@/common/config/enums.ts";
 
-    // Until login exists, "me" is the sample user.
-    let me = $state(structuredClone(sampleMe));
+    const { data } = $props();
+
+    // Follows `data.me`, but can be overwritten so a saved edit shows without reloading.
+    let me = $derived(data.me);
 
     const checklist = $derived(membershipChecklist(me));
     const remaining = $derived(checklist.filter(item => !item.done).length);
@@ -38,10 +39,10 @@
         event.preventDefault();
         saving = true;
         try {
-            await api.updateUser(me.id, draft);
+            if (!data.sampleMe) await api.updateUser(me.id, draft);
             me = { ...me, ...draft };
             editing = false;
-            toast.success("Profile saved");
+            toast.success("Profile saved", data.sampleMe ? { description: "Sample data: this change isn't saved." } : undefined);
         } catch {
             toast.error("Couldn't save your profile. Check your connection and try again.");
         } finally {
@@ -50,7 +51,7 @@
     }
 </script>
 
-<PageHeader title="Profile" description="Your details and membership status." sample>
+<PageHeader title="Profile" description="Your details and membership status." sample={data.sampleMe}>
     {#snippet actions()}
         <Button variant="outline" onclick={startEdit}>Edit profile</Button>
     {/snippet}
