@@ -18,6 +18,7 @@ public class ProjectColumnService : IProjectColumnService
     {
         var response = await _supabaseClient
             .From<ProjectColumnModel>()
+            .Where(p => p.ProjectId == projectId)
             .Select("*")
             .Get();
 
@@ -32,13 +33,18 @@ public class ProjectColumnService : IProjectColumnService
         return columnResponses;
     }
 
-    public async Task<ColumnResponseDto> GetColumnByIdAsync(int projectId, Guid id)
+    public async Task<ColumnResponseDto?> GetColumnByIdAsync(int projectId, Guid id)
     {
         var response = await _supabaseClient
             .From<ProjectColumnModel>()
             .Where(p => p.Id == id)
             .Select("*")
             .Single();
+
+        if (response == null)
+        {
+            return null;
+        }
 
         var columnResponses = new ColumnResponseDto
         {
@@ -96,9 +102,9 @@ public class ProjectColumnService : IProjectColumnService
             {
                 model.Title = updateDto.Title;
             }
-            if (updateDto.Color != 0)
+            if (updateDto.Color != null)
             {
-                model.Color = updateDto.Color;
+                model.Color = updateDto.Color.Value;
             }
 
             var response = await _supabaseClient

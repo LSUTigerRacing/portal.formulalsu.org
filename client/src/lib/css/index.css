@@ -2,91 +2,101 @@
 @import "tw-animate-css";
 
 @import "./fonts.css";
-@import "./pages.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /**
- * If you ever need to edit these, please use
- * https://tweakcn.com/editor/theme
+ * Design tokens. Components reference these (bg-primary, text-muted-foreground, ...),
+ * never raw hex values, so the whole app can be re-themed from this one file.
+ *
+ * Tiger purple  #4B1D8A  primary actions, completed season sectors, active nav
+ * Gold          #FDD023  the current season sector and highlights (always with dark text)
+ * Paper         #F7F6F9  app background
+ * Ink           #221C2A  text
+ * Line          #E4E1EA  borders
  */
 :root {
-    --radius: 0.625rem;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --radius: 0.5rem;
+    --background: oklch(0.975 0.004 300);
+    --foreground: oklch(0.235 0.025 305);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.235 0.025 305);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.3524 0.1848 303.298);
+    --popover-foreground: oklch(0.235 0.025 305);
+    --primary: oklch(0.36 0.17 300);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.8828 0.181 94.468);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.95 0 0); /* default: oklch(0.9700 0 0); */
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.872 0.01 258.338); /* default: oklch(0.9700 0 0); */
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.81 0.1 252);
-    --chart-2: oklch(0.62 0.19 260);
-    --chart-3: oklch(0.55 0.22 263);
-    --chart-4: oklch(0.49 0.22 264);
-    --chart-5: oklch(0.42 0.18 266);
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
+    --secondary: oklch(0.88 0.175 94.5);
+    --secondary-foreground: oklch(0.235 0.025 305);
+    --muted: oklch(0.955 0.006 300);
+    --muted-foreground: oklch(0.49 0.02 300);
+    --accent: oklch(0.95 0.025 300);
+    --accent-foreground: oklch(0.36 0.17 300);
+    --destructive: oklch(0.55 0.21 27);
+    --border: oklch(0.915 0.009 300);
+    --input: oklch(0.88 0.01 300);
+    --ring: oklch(0.36 0.17 300);
+    --chart-1: oklch(0.36 0.17 300);
+    --chart-2: oklch(0.88 0.175 94.5);
+    --chart-3: oklch(0.55 0.13 300);
+    --chart-4: oklch(0.7 0.08 300);
+    --chart-5: oklch(0.49 0.02 300);
+    --sidebar: oklch(0.99 0.002 300);
+    --sidebar-foreground: oklch(0.235 0.025 305);
+    --sidebar-primary: oklch(0.36 0.17 300);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar-accent: oklch(0.95 0.025 300);
+    --sidebar-accent-foreground: oklch(0.36 0.17 300);
+    --sidebar-border: oklch(0.915 0.009 300);
+    --sidebar-ring: oklch(0.36 0.17 300);
 
-    /* Not part of default theme */
-    --font-sans:
-        ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-        "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    /* Status colours follow racing flags: green = go/approved, yellow = waiting, red = stopped/denied. */
+    --go: oklch(0.5 0.13 150);
+    --go-soft: oklch(0.95 0.04 150);
+    --caution: oklch(0.5 0.11 70);
+    --caution-soft: oklch(0.96 0.06 90);
+    --stop-soft: oklch(0.95 0.03 27);
 
-    /* Custom colors (not part of shadcn theme)  */
-    --color-body: oklch(0.9607 0.0095 320.55);
+    /* The dark "timing board" behind the season sectors. */
+    --board: oklch(0.22 0.035 300);
+    --board-foreground: oklch(0.96 0.01 300);
+    --board-muted: oklch(0.72 0.03 300);
+    --board-track: oklch(0.32 0.04 300);
+    --board-done: oklch(0.64 0.18 300);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
+    --background: oklch(0.18 0.02 300);
+    --foreground: oklch(0.95 0.01 300);
+    --card: oklch(0.22 0.025 300);
+    --card-foreground: oklch(0.95 0.01 300);
+    --popover: oklch(0.22 0.025 300);
+    --popover-foreground: oklch(0.95 0.01 300);
+    --primary: oklch(0.72 0.14 300);
+    --primary-foreground: oklch(0.18 0.02 300);
+    --secondary: oklch(0.88 0.175 94.5);
+    --secondary-foreground: oklch(0.2 0.02 300);
+    --muted: oklch(0.26 0.025 300);
+    --muted-foreground: oklch(0.72 0.02 300);
+    --accent: oklch(0.3 0.05 300);
+    --accent-foreground: oklch(0.95 0.01 300);
+    --destructive: oklch(0.7 0.19 22);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.72 0.14 300);
+    --sidebar: oklch(0.2 0.022 300);
+    --sidebar-foreground: oklch(0.95 0.01 300);
+    --sidebar-primary: oklch(0.72 0.14 300);
+    --sidebar-primary-foreground: oklch(0.18 0.02 300);
+    --sidebar-accent: oklch(0.3 0.05 300);
+    --sidebar-accent-foreground: oklch(0.95 0.01 300);
     --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --sidebar-ring: oklch(0.72 0.14 300);
+    --go: oklch(0.75 0.14 150);
+    --go-soft: oklch(0.3 0.05 150);
+    --caution: oklch(0.85 0.13 90);
+    --caution-soft: oklch(0.32 0.05 90);
+    --stop-soft: oklch(0.32 0.06 27);
+    --board: oklch(0.14 0.02 300);
 }
 
 @theme inline {
@@ -126,16 +136,21 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
-    /* Custom colors (not part of shadcn theme) */
-    --color-body: var(--color-body);
+    --color-go: var(--go);
+    --color-go-soft: var(--go-soft);
+    --color-caution: var(--caution);
+    --color-caution-soft: var(--caution-soft);
+    --color-stop-soft: var(--stop-soft);
+    --color-board: var(--board);
+    --color-board-foreground: var(--board-foreground);
+    --color-board-muted: var(--board-muted);
+    --color-board-track: var(--board-track);
+    --color-board-done: var(--board-done);
 
-    --font-sans: Sora, ui-sans-serif, sans-serif, system-ui;
+    /* Manrope for reading and controls; Sora for headings and numbers. */
+    --font-sans: Manrope, ui-sans-serif, system-ui, sans-serif;
+    --font-display: Sora, ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-
-    /* Custom fonts (not part of shadcn theme) */
-    --font-sora: Sora, ui-sans-serif, sans-serif, system-ui;
-    --font-manrope: Manrope, ui-sans-serif, sans-serif, system-ui;
 }
 
 @layer base {
@@ -145,10 +160,31 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground antialiased;
+    }
 
-        /* NOT PART OF SHADCN */
-        background: var(--color-body) !important;
-        letter-spacing: var(--tracking-normal);
+    h1,
+    h2,
+    h3 {
+        @apply font-display tracking-tight text-balance;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* Navigation progress bar in the app shell. */
+@keyframes loading {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
     }
 }

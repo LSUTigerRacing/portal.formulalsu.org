@@ -1,24 +1,46 @@
 // oxlint-disable typescript/explicit-function-return-type
-import { Axios, type AxiosResponse } from "axios";
+import { browser } from "$app/environment";
+import { env } from "$env/dynamic/public";
+import { cookieDomain } from "$lib/auth";
+import { createBrowserClient } from "@supabase/ssr";
+import axios, { Axios, mergeConfig, type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 import type { TRAPI } from "@/common/typings/api.ts";
 
-type MutableDocument<T extends Record<"id" | "createdAt" | "updatedAt", string>> = Omit<
-    T,
-    "id" | "createdAt" | "updatedAt"
+// Request bodies. These mirror the API's DTOs.
+type CreateOrderBody = Pick<TRAPI.Order, "name" | "subsystem" | "deadline"> &
+    Partial<Pick<TRAPI.Order, "status" | "notes" | "items">>;
+
+type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "startDate" | "deadline"> &
+    Partial<Pick<TRAPI.Project, "description" | "priority" | "status">>;
+
+type ProjectColumnBody = Pick<TRAPI.ProjectColumn, "title" | "color">;
+
+type CreateProjectTaskBody = Pick<TRAPI.ProjectTask, "title"> &
+    Partial<Pick<TRAPI.ProjectTask, "description" | "priority" | "deadline">>;
+
+type UpdateProjectTaskBody = Partial<
+    Pick<TRAPI.ProjectTask, "title" | "description" | "deadline" | "priority" | "completed" | "columnId">
 >;
 
-// Types that are too long to inline.
-type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "status" | "startDate" | "deadline"> &
-    Partial<
-        Pick<TRAPI.Project, "description" | "priority"> & {
-            author: TRAPI.User["email"];
-            users: Array<TRAPI.User["email"]>;
-        }
-    >;
+type CreateUserBody = Pick<TRAPI.User, "name" | "email" | "role" | "sid" | "system" | "subsystem" | "gradYear"> &
+    Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize">>;
 
-type CreateProjectTaskBody = Pick<TRAPI.ProjectTask, "title" | "completed"> &
-    Partial<Pick<TRAPI.ProjectTask, "description" | "assignees" | "deadline">>;
+type UpdateUserBody = Partial<
+    Pick<
+        TRAPI.User,
+        | "name"
+        | "email"
+        | "role"
+        | "sid"
+        | "system"
+        | "subsystem"
+        | "gradYear"
+        | "shirtSize"
+        | "hazingStatus"
+        | "feeStatus"
+    >
+>;
 
 type FetchProjectsResponse = Array<
     Pick<TRAPI.Project, "id" | "title" | "priority" | "status" | "deadline"> & {
@@ -27,18 +49,33 @@ type FetchProjectsResponse = Array<
     }
 >;
 
+// Reads the same shared sign-in cookie as the server and keeps the token fresh between page loads.
+const supabase =
+    browser && env.PUBLIC_SUPABASE_URL && env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        ? createBrowserClient(env.PUBLIC_SUPABASE_URL, env.PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+              cookieOptions: { domain: cookieDomain(location.hostname) }
+          })
+        : null;
+
 /**
  * Interface to interact with the TigerRacing API.
  */
 export class API extends Axios {
     constructor() {
-        super({
-            baseURL: "/api",
-            withCredentials: true,
-            validateStatus: function (status) {
-                // For some reason, axios won't reject Promises for 5xx by default...
-                return status >= 200 && status < 400;
-            }
+        // The bare Axios constructor skips axios's defaults (JSON transforms, status validation), so merge them in.
+        super(
+            mergeConfig(axios.defaults as AxiosRequestConfig, {
+                baseURL: "/api",
+                withCredentials: true,
+                validateStatus: status => status >= 200 && status < 400
+            })
+        );
+
+        // The API refuses requests without a valid sign-in token.
+        this.interceptors.request.use(async config => {
+            const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+            if (token) config.headers.Authorization = `Bearer ${token}`;
+            return config;
         });
     }
 
@@ -50,8 +87,7 @@ export class API extends Axios {
     /**
      * Fetch all orders.
      */
-    fetchOrders = async () =>
-        await this.get<Omit<TRAPI.Order, "items" | "notes" | "createdAt" | "updatedAt">>("/orders/list");
+    fetchOrders = async () => await this.get<Array<Omit<TRAPI.Order, "items" | "notes">>>("/orders/list");
 
     /**
      * Fetch a specific order.
@@ -60,15 +96,19 @@ export class API extends Axios {
     fetchOrder = async (id: TRAPI.Order["id"]) => await this.get<TRAPI.Order>(`/orders/fetch?id=${id}`);
 
     /**
+     * Create an order.
+     * @param data Order creation data.
+     */
+    createOrder = async (data: CreateOrderBody) =>
+        await this.post<boolean, AxiosResponse<boolean>, CreateOrderBody>("/orders/create", data);
+
+    /**
      * Update an order.
      * @param id The order ID.
      * @param data Data to upsert.
      */
-    updateOrder = async (id: TRAPI.Order["id"], data: Partial<MutableDocument<TRAPI.Order>>) =>
-        await this.patch<boolean, AxiosResponse<boolean>, Partial<MutableDocument<TRAPI.Order>>>(
-            `/orders/update?id=${id}`,
-            data
-        );
+    updateOrder = async (id: TRAPI.Order["id"], data: Partial<CreateOrderBody>) =>
+        await this.patch<boolean, AxiosResponse<boolean>, Partial<CreateOrderBody>>(`/orders/update?id=${id}`, data);
 
     /**
      * Review an order.
@@ -102,30 +142,71 @@ export class API extends Axios {
      * @param id The project ID.
      * @param data Data to upsert.
      */
-    updateProject = async (
-        id: TRAPI.Project["id"],
-        data: Partial<MutableDocument<Omit<TRAPI.Project, "tasks" | "users">>>
-    ) =>
-        await this.patch<
-            boolean,
-            AxiosResponse<boolean>,
-            Partial<MutableDocument<Omit<TRAPI.Project, "tasks" | "users">>>
-        >(`/projects/update?id=${id}`, data);
+    updateProject = async (id: TRAPI.Project["id"], data: Partial<CreateProjectBody>) =>
+        await this.patch<boolean, AxiosResponse<boolean>, Partial<CreateProjectBody>>(
+            `/projects/update?id=${id}`,
+            data
+        );
 
     /**
      * Delete a project.
-     * @param id The order ID.
+     * @param id The project ID.
      */
     deleteProject = async (id: TRAPI.Project["id"]) => await this.delete<boolean>(`/projects/delete?id=${id}`);
 
     /**
-     * Create a project task.
-     * @param data Task creation data.
-     * @todo Replace `status` with some category-like instance variable that represents the column the task is currently located in. Also find a better endpoint.
+     * Fetch all columns in a project.
+     * @param projectId The project ID.
      */
-    createProjectTask = async (id: TRAPI.Project["id"], data: CreateProjectTaskBody) =>
+    fetchProjectColumns = async (projectId: TRAPI.Project["id"]) =>
+        await this.get<Array<Omit<TRAPI.ProjectColumn, "tasks">>>(`/projects/columns/list?projectId=${projectId}`);
+
+    /**
+     * Create a project column.
+     * @param projectId The project ID.
+     * @param data Column creation data.
+     */
+    createProjectColumn = async (projectId: TRAPI.Project["id"], data: ProjectColumnBody) =>
+        await this.post<boolean, AxiosResponse<boolean>, ProjectColumnBody>(
+            `/projects/columns/create?projectId=${projectId}`,
+            data
+        );
+
+    /**
+     * Update a project column.
+     * @param id The column ID.
+     * @param data Data to upsert.
+     */
+    updateProjectColumn = async (id: TRAPI.ProjectColumn["id"], data: ProjectColumnBody) =>
+        await this.patch<boolean, AxiosResponse<boolean>, ProjectColumnBody>(`/projects/columns/update?id=${id}`, data);
+
+    /**
+     * Delete a project column.
+     * @param id The column ID.
+     */
+    deleteProjectColumn = async (id: TRAPI.ProjectColumn["id"]) =>
+        await this.delete<boolean>(`/projects/columns/delete?id=${id}`);
+
+    /**
+     * Fetch all tasks in a project column.
+     * @param columnId The column ID.
+     */
+    fetchProjectTasks = async (columnId: TRAPI.ProjectColumn["id"]) =>
+        await this.get<TRAPI.ProjectTask[]>(`/projects/columns/tasks/list?columnId=${columnId}`);
+
+    /**
+     * Create a project task.
+     * @param projectId The project ID.
+     * @param columnId The ID of the column to create the task in.
+     * @param data Task creation data.
+     */
+    createProjectTask = async (
+        projectId: TRAPI.Project["id"],
+        columnId: TRAPI.ProjectColumn["id"],
+        data: CreateProjectTaskBody
+    ) =>
         await this.post<boolean, AxiosResponse<boolean>, CreateProjectTaskBody>(
-            `/projects/tasks/create?id=${id}`,
+            `/projects/columns/tasks/create?projectId=${projectId}&columnId=${columnId}`,
             data
         );
 
@@ -133,24 +214,19 @@ export class API extends Axios {
      * Update a given project task.
      * @param id The task ID.
      * @param data Data to upsert.
-     * @todo Once again, find a better endpoint.
      */
-    updateProjectTask = async (
-        id: TRAPI.ProjectTask["id"],
-        data: Partial<MutableDocument<Omit<TRAPI.ProjectTask, "author">>>
-    ) =>
-        await this.patch<boolean, AxiosResponse<boolean>, Partial<MutableDocument<Omit<TRAPI.ProjectTask, "author">>>>(
-            `/projects/tasks/update?id=${id}`,
+    updateProjectTask = async (id: TRAPI.ProjectTask["id"], data: UpdateProjectTaskBody) =>
+        await this.patch<boolean, AxiosResponse<boolean>, UpdateProjectTaskBody>(
+            `/projects/columns/tasks/update?id=${id}`,
             data
         );
 
     /**
      * Delete a project task.
      * @param id The task ID.
-     * @todo Find a better endpoint.
      */
     deleteProjectTask = async (id: TRAPI.ProjectTask["id"]) =>
-        await this.delete<boolean>(`/projects/tasks/delete?id=${id}`);
+        await this.delete<boolean>(`/projects/columns/tasks/delete?id=${id}`);
 
     /**
      * Fetch all users.
@@ -167,19 +243,28 @@ export class API extends Axios {
     fetchUser = async (id: TRAPI.User["id"]) => await this.get<TRAPI.User>(`/users/fetch?id=${id}`);
 
     /**
+     * Create a user.
+     * @param data User creation data.
+     */
+    /**
+     * Fetch the signed-in member's own record.
+     */
+    fetchMe = async () => await this.get<TRAPI.User>("/users/me");
+
+    createUser = async (data: CreateUserBody) =>
+        await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/create", data);
+
+    /**
      * Update a user.
      * @param id The user ID.
      * @param data Data to upsert.
      */
-    updateUser = async (id: TRAPI.User["id"], data: Partial<MutableDocument<TRAPI.User>>) =>
-        await this.patch<boolean, AxiosResponse<boolean>, Partial<MutableDocument<TRAPI.User>>>(
-            `/users/update?id=${id}`,
-            data
-        );
+    updateUser = async (id: TRAPI.User["id"], data: UpdateUserBody) =>
+        await this.patch<boolean, AxiosResponse<boolean>, UpdateUserBody>(`/users/update?id=${id}`, data);
 
     /**
      * Delete a user.
-     * @param id The order ID.
+     * @param id The user ID.
      */
     deleteUser = async (id: TRAPI.User["id"]) => await this.delete<boolean>(`/users/delete?id=${id}`);
 }

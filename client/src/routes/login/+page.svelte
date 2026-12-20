@@ -1,49 +1,63 @@
 <script lang="ts">
-    import ChevronLeft from "@lucide/svelte/icons/chevron-left";
-    import { resolve } from "$app/paths";
-
-    import { buttonVariants } from "$lib/components/ui/button";
+    import { Button } from "$lib/components/ui/button";
 
     import Logo from "$lib/img/logos/logo_white.webp";
     import LoginBg from "$lib/img/backgrounds/login.webp";
     import Google from "$lib/img/logos/google.svg";
+
+    const { data, form } = $props();
 </script>
 
-<div id="login-container" class="w-dvw h-dvh">
-    <div class="w-full h-full font-manrope grid grid-cols-4">
-        <div class="bg-[#37005c] text-background shadow-2xl col-span-4 lg:col-span-2 2xl:col-span-1">
-            <div class="px-8 py-8 flex flex-col justify-between h-full">
-                <div class="flex flex-col justify-around items-center mt-30">
-                    <div class="flex flex-col gap-6">
-                        <img src={Logo} alt="TigerRacing logo" />
-                        <a class="{buttonVariants({ variant: "ghost" })} bg-background text-muted-foreground font-black! text-2xl! p-8! hover:bg-primary hover:text-background active:bg-foreground motion-safe:active:scale-95" href={resolve("/api/auth/microsoft", {})}>
-                            <img src={Google} alt="Google logo" />
-                            Sign in with Google
-                        </a>
-                        <span class="text-sm text-muted text-center">
-                            Don't have an account?
-                            <a class="text-sm font-black transition-colors hover:text-secondary" href="https://formulalsu.org/join">Apply now!</a>
-                        </span>
-                    </div>
-                </div>
-                <div>
-                    <a class="flex items-center gap-2 font-semibold font-sora transition-colors hover:text-secondary" href={resolve("/", {})}>
-                        <div class="rounded-full bg-background p-1 transition-colors">
-                            <ChevronLeft color="var(--primary)" size={32} />
-                        </div>
-                        Return to Homepage
-                    </a>
-                </div>
-            </div>
-        </div>
-        <div class="hidden h-full bg-no-repeat bg-cover lg:block col-span-2 2xl:col-span-3" style="background-image: url({LoginBg});">
-            <div class="w-full h-full bg-[#00000080]"></div>
-        </div>
-    </div>
-</div>
+<svelte:head>
+    <title>Sign in | TigerRacing</title>
+</svelte:head>
 
-<style>
-    a:hover > div {
-        background-color: var(--secondary);
-    }
-</style>
+<div class="min-h-dvh grid lg:grid-cols-[minmax(24rem,32rem)_1fr]">
+    <main class="flex flex-col bg-board text-board-foreground px-8 py-10 sm:px-12">
+        <a href="/" class="w-fit rounded-md">
+            <img src={Logo} alt="TigerRacing home" class="h-10" />
+        </a>
+
+        <div class="my-auto py-16 max-w-sm">
+            <h1 class="text-3xl font-semibold">Sign in to the team portal</h1>
+            <p class="mt-2 text-board-muted">Use your LSU Google account. Members only.</p>
+
+            {#if data.signedInAs}
+                <p class="mt-6 rounded-md border border-board-muted/40 p-4 text-sm" role="status">
+                    You're signed in as <strong class="break-all">{data.signedInAs}</strong>, but that account doesn't have access to the portal.
+                    Ask the team's head admin to add it. If they just did, sign in again.
+                </p>
+                <form method="POST" action="/logout">
+                    <Button type="submit" size="lg" class="mt-4 w-full h-12 bg-card text-foreground hover:bg-card/90 text-base font-semibold">Sign out and try again</Button>
+                </form>
+            {:else}
+                {#if data.failed || form?.message}
+                    <p class="mt-6 text-sm text-secondary" role="alert">{form?.message ?? "Sign-in didn't finish. Try again."}</p>
+                {/if}
+                <!-- A plain form post: the server starts the Google round trip and redirects there. -->
+                <form method="POST" action="?/google">
+                    <input type="hidden" name="next" value={data.next ?? ""} />
+                    <Button type="submit" size="lg" class="mt-8 w-full h-12 bg-card text-foreground hover:bg-card/90 text-base font-semibold">
+                        <img src={Google} alt="" class="size-5" />
+                        Continue with Google
+                    </Button>
+                </form>
+            {/if}
+
+            {#if data.canSkip}
+                <!-- Only in local development without Supabase configured. -->
+                <Button href="/dashboard" variant="outline" size="lg" class="mt-3 w-full h-12 bg-transparent text-board-foreground border-dashed border-board-muted hover:bg-white/10 hover:text-board-foreground">
+                    Skip sign-in (dev only)
+                </Button>
+            {/if}
+
+            <p class="mt-6 text-sm text-board-muted">
+                Not on the team yet?
+                <a class="font-semibold text-secondary hover:underline underline-offset-4" href="https://formulalsu.org/join">Apply to join</a>
+            </p>
+        </div>
+
+        <p class="text-xs text-board-muted">LSU Tiger Racing, Formula SAE Electric</p>
+    </main>
+    <div class="hidden lg:block bg-cover bg-center" style="background-image: url({LoginBg});" role="img" aria-label="The TigerRacing car on track"></div>
+</div>

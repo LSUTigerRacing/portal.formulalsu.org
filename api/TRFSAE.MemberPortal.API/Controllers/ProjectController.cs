@@ -26,7 +26,7 @@ public class ProjectController : ControllerBase
     public async Task<IActionResult> GetProjectById([FromQuery] int id)
     {
         var projects = await _ProjectService.GetProjectByIdAsync(id);
-        return Ok(projects);
+        return projects is null ? NotFound() : Ok(projects);
     }
 
     [HttpPost("create")]

@@ -22,9 +22,9 @@ export interface NewProjectProps {
 }
 
 /**
- * Initial new project data.
+ * Fresh form state for a new project. A function, so every form starts clean (and today's date is current).
  */
-export const initialNewProjectData: NewProjectProps = {
+export const initialNewProjectData = (): NewProjectProps => ({
     title: "",
     description: "",
     subsystem: undefined,
@@ -39,4 +39,4 @@ export const initialNewProjectData: NewProjectProps = {
     page: 0,
     error: undefined,
     loading: false
-};
+});

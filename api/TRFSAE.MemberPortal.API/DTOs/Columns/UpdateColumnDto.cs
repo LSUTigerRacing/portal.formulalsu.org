@@ -6,8 +6,8 @@ namespace TRFSAE.MemberPortal.API.DTOs;
 public class UpdateColumnDto
 {
     [JsonPropertyName("title")]
-    public string Title { get; set; } = null!;
+    public string? Title { get; set; }
 
     [JsonPropertyName("color")]
-    public int Color { get; set; }
+    public int? Color { get; set; }
 }

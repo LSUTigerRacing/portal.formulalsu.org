@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { invalidateAll } from "$app/navigation";
     import { getLocalTimeZone, today } from "@internationalized/date";
 
     import AlertCircle from "@lucide/svelte/icons/alert-circle";
@@ -70,13 +71,15 @@
         // all form fields are filled out by the time the submit button is clicked.
         await api.createProject({
             title: data.title,
+            description: data.description,
             subsystem: data.subsystem!,
-            status: data.status,
             priority: data.priority,
             startDate: data.startDate.toString(),
             deadline: data.dueDate!.toString()
-        }).then(() => {
+        }).then(async () => {
             newProjectModalOpen = false;
+            // Rerun the page's load so the new project shows in the list.
+            await invalidateAll();
         }).catch(err => {
             console.error(err);
             data.error = "We couldn't create your project. Please notify an admin if the issue persists.";
@@ -88,7 +91,7 @@
 
 <DialogContent class="lg:max-w-200 xl:max-w-250">
     <DialogHeader>
-        <DialogTitle>Create New Project</DialogTitle>
+        <DialogTitle>New project</DialogTitle>
         <DialogDescription>Fill in the details to get started.</DialogDescription>
     </DialogHeader>
     {#if data.error}
@@ -98,15 +101,15 @@
         </Alert>
     {/if}
     {#if data.page === 0}
-        <Label for="new-project-name">Project Name</Label>
-        <Input class="text-sm" type="text" autocomplete="off" placeholder="Formula SAE Engine Development" required bind:value={data.title} />
+        <Label for="new-project-name">Project name</Label>
+        <Input id="new-project-name" class="text-sm" type="text" autocomplete="off" placeholder="Formula SAE Engine Development" required bind:value={data.title} />
         <Label for="new-project-description">Description</Label>
-        <Textarea name="project-description" class="resize-none h-18.75 text-sm lg:h-37.5 lg:max-h-37.5" placeholder="Describe the project's goals and objectives." />
+        <Textarea id="new-project-description" name="project-description" bind:value={data.description} class="resize-none h-18.75 text-sm lg:h-37.5 lg:max-h-37.5" placeholder="Describe the project's goals and objectives." />
         <div class="flex flex-col lg:grid grid-cols-6 gap-3">
             <div class="grid col-span-3 gap-3">
                 <Label for="new-project-subsystem">Subsystem</Label>
                 <Select type="single" name="new-project-subsystem" bind:value={data.subsystem} required>
-                    <SelectTrigger class="bg-background w-full">{subsystemSelectText}</SelectTrigger>
+                    <SelectTrigger id="new-project-subsystem" class="bg-background w-full">{subsystemSelectText}</SelectTrigger>
                     <SelectContent>
                         <SelectGroup>
                             {#each Object.entries(config.systems) as [system, subsystems], i (i)}
@@ -128,7 +131,7 @@
             <div class="grid col-span-2 gap-3">
                 <Label for="new-project-status">Status</Label>
                 <Select name="new-project-status" type="single" bind:value={data.status}>
-                    <SelectTrigger class="bg-background w-full">{statusSelectText}</SelectTrigger>
+                    <SelectTrigger id="new-project-status" class="bg-background w-full">{statusSelectText}</SelectTrigger>
                     <SelectContent>
                         {#each Object.values(ProjectStatus) as value, i (i)}
                             <SelectItem label={value} {value} disabled={data.status === value}>{value}</SelectItem>
@@ -137,25 +140,27 @@
                 </Select>
             </div>
             <div class="grid col-span-1 gap-2">
-                <Label>Priority</Label>
-                <div class="grid grid-cols-3 gap-2">
+                <Label id="new-project-priority">Priority</Label>
+                <div class="grid grid-cols-3 gap-2" role="group" aria-labelledby="new-project-priority">
                     {#each Object.values(ProjectPriority) as value, i (i)}
                         <Button
-                            class={data.priority === value ? "opacity-100! bg-amber-500 hover:bg-amber-500" : "text-foreground bg-gray-300 hover:bg-gray-500"}
-                            disabled={data.priority === value}
+                            type="button"
+                            variant={data.priority === value ? "default" : "outline"}
+                            aria-pressed={data.priority === value}
                             onclick={() => data.priority = value}>
-                            {value.substring(0, 1)}
+                            {value}
                         </Button>
                     {/each}
                 </div>
             </div>
         </div>
     {:else}
-        <Label for="new-project-members">Add Members</Label>
+        <Label for="new-project-members">Add members</Label>
         <form class="flex gap-3" onsubmit={e => (e.preventDefault(), addMember())}>
             <Input
                 class="text-sm"
                 type="email"
+                id="new-project-members"
                 name="new-project-members"
                 autocomplete="off"
                 placeholder="Enter an email"
@@ -163,17 +168,18 @@
                 required
                 bind:value={data.memberEmail}
             />
-            <Button class="text-foreground bg-gray-300 hover:bg-gray-500" type="submit">Add</Button>
+            <Button variant="secondary" type="submit">Add</Button>
         </form>
         <div class="flex flex-wrap gap-1">
             {#each data.members as member, i (i)}
-                <Badge class="bg-gray-300 text-foreground font-manrope">
+                <Badge variant="secondary">
                     {member}
                     <Button
                         class="p-0 m-0 h-6 w-4 hover:text-red-500"
                         size="icon-sm"
                         variant="ghost"
-                        onclick={() => data.members.splice(data.members.indexOf(member, 1))}
+                        aria-label="Remove {member}"
+                        onclick={() => data.members.splice(i, 1)}
                     >
                         <X />
                     </Button>
@@ -182,7 +188,7 @@
         </div>
         <div class="grid grid-cols-4 gap-3">
             <div class="grid gap-3 col-span-2 lg:col-span-1">
-                <Label>Start Date</Label>
+                <Label>Start date</Label>
                 <Popover bind:open={data.startDateOpen}>
                     <PopoverTrigger>
                         {#snippet child({ props })}
@@ -208,7 +214,7 @@
                 </Popover>
             </div>
             <div class="grid gap-3 col-span-2 lg:col-span-1">
-                <Label>Due Date</Label>
+                <Label>Due date</Label>
                 <Popover bind:open={data.dueDateOpen}>
                     <PopoverTrigger>
                         {#snippet child({ props })}
@@ -251,7 +257,7 @@
             <Button
                 onclick={createProject}
                 disabled={!data.dueDate || data.dueDate.toDate(getLocalTimeZone()).valueOf() < data.startDate.toDate(getLocalTimeZone()).valueOf()}
-            >Create Project</Button>
+            >Create project</Button>
         {/if}
     </DialogFooter>
 </DialogContent>

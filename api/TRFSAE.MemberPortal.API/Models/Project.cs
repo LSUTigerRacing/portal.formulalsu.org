@@ -25,6 +25,9 @@ public class ProjectModel : BaseModel
     [Column("priority")]
     public ProjectPriority Priority { get; set; }
 
+    [Column("status")]
+    public ProjectStatus Status { get; set; } = ProjectStatus.Draft;
+
     [Column("startDate")]
     public DateTime StartDate { get; set; }
 

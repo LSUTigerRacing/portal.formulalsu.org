@@ -14,6 +14,9 @@ public class ProjectSummaryDto
     [JsonPropertyName("priority")]
     public ProjectPriority Priority { get; set; }
 
+    [JsonPropertyName("status")]
+    public ProjectStatus Status { get; set; }
+
     [JsonPropertyName("deadline")]
     public DateTime Deadline { get; set; }
 }

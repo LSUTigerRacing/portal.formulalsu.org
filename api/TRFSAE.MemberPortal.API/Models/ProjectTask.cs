@@ -26,10 +26,13 @@ public class ProjectTaskModel : BaseModel
     public string? Description { get; set; }
 
     [Column("priority")]
-    public ProjectPriority Priority { get; set; }
+    public ProjectTaskPriority Priority { get; set; } = ProjectTaskPriority.Medium;
+
+    [Column("completed")]
+    public bool Completed { get; set; } = false;
 
     [Column("deadline")]
-    public DateTime Deadline { get; set; }
+    public DateTime? Deadline { get; set; }
 
     [Column("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

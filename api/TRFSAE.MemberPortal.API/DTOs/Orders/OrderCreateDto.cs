@@ -14,5 +14,8 @@ public class OrderCreateDto
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public DateTime Deadline { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>The parts on the order. Each item's `id` is ignored; the API assigns one.</summary>
+    public List<OrderItemDto> Items { get; set; } = [];
 }
 
