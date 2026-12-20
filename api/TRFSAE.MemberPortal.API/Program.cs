@@ -64,10 +64,15 @@ builder.Services.AddScoped(provider =>
         };
     });
 
-    builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .RequireAssertion(ctx => IsPortalMember(ctx.User))
-        .Build());
+    builder.Services.AddAuthorizationBuilder()
+        .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => PortalAccess.Level(ctx.User) is not null)
+            .Build())
+        // Managing members (adding, removing, roles, dues) is for portal admins only.
+        .AddPolicy(PortalAccess.AdminPolicy, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => PortalAccess.IsAdmin(ctx.User)));
 }
 
 // Add services to the container.
@@ -114,14 +119,25 @@ app.MapControllers();
 
 app.Run();
 
-// Same rule as the portal's sign-in: a Google sign-in whose token's `access` claim includes the portal.
-static bool IsPortalMember(System.Security.Claims.ClaimsPrincipal user)
+/// <summary>Reads who's calling from their sign-in token. Same rule as the portal's sign-in: a Google sign-in.</summary>
+static class PortalAccess
 {
-    static JsonElement? Json(System.Security.Claims.ClaimsPrincipal user, string type) =>
-        user.FindFirst(type)?.Value is { } value ? JsonDocument.Parse(value).RootElement : null;
+    public const string AdminPolicy = "PortalAdmin";
 
-    return Json(user, "app_metadata")?.TryGetProperty("provider", out var provider) == true && provider.GetString() == "google"
-        && Json(user, "access")?.TryGetProperty("portal", out _) == true;
+    /// <summary>The caller's portal level ("member" or "admin"), or null if they have no portal access.</summary>
+    public static string? Level(System.Security.Claims.ClaimsPrincipal user)
+    {
+        static JsonElement? Json(System.Security.Claims.ClaimsPrincipal user, string type) =>
+            user.FindFirst(type)?.Value is { } value ? JsonDocument.Parse(value).RootElement : null;
+
+        var isGoogle = Json(user, "app_metadata")?.TryGetProperty("provider", out var provider) == true && provider.GetString() == "google";
+        return isGoogle && Json(user, "access")?.TryGetProperty("portal", out var level) == true ? level.GetString() : null;
+    }
+
+    public static bool IsAdmin(System.Security.Claims.ClaimsPrincipal user) => Level(user) == "admin";
+
+    /// <summary>The caller's sign-in email, lowercased.</summary>
+    public static string? Email(System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("email")?.Value.ToLowerInvariant();
 }
 
 sealed class JwksRetriever : IConfigurationRetriever<JsonWebKeySet>

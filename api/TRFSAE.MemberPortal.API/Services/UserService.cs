@@ -19,50 +19,36 @@ public class UserService : IUserService
         _supabaseClient = supabaseClient;
     }
 
-    public async Task<IEnumerable<UserSummaryDto>> GetAllUsersAsync()
+    public async Task<IEnumerable<UserDetailDto>> GetAllUsersAsync()
     {
         var response = await _supabaseClient
             .From<UserModel>()
             .Order(u => u.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Select("id,name,email,gradYear,subsystem")
             .Get();
 
-        var userSummaries = response.Models.Select(u => new UserSummaryDto
-        {
-            Id = u.Id,
-            Name = u.Name,
-            Email = u.Email,
-            GradYear = u.GradYear,
-            Subsystem = u.Subsystem
-        });
-
-        return userSummaries;
+        return response.Models.Select(UserDetailDto.From);
     }
 
     public async Task<UserDetailDto?> GetUserAsync(Guid id)
     {
         var response = await _supabaseClient
           .From<UserModel>()
-          .Select("*")
           .Where(x => x.Id == id)
           .Single();
 
-        if (response == null)
-        {
-            Console.WriteLine("User not found");
-            return null;
-        }
+        return response is null ? null : UserDetailDto.From(response);
+    }
 
-        var userDetail = new UserDetailDto
-        {
-            Id = response.Id,
-            Name = response.Name,
-            Email = response.Email,
-            GradYear = response.GradYear,
-            Subsystem = response.Subsystem
-        };
+    public async Task<UserDetailDto?> GetUserByEmailAsync(string email)
+    {
+        // Case-insensitive, since the user table may hold mixed case. Escape LIKE wildcards: `_` is common in emails.
+        var pattern = email.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+        var response = await _supabaseClient
+          .From<UserModel>()
+          .Filter("email", Supabase.Postgrest.Constants.Operator.ILike, pattern)
+          .Single();
 
-        return userDetail;
+        return response is null ? null : UserDetailDto.From(response);
     }
 
     public async Task<bool> CreateUserAsync(CreateUserDto createDto)

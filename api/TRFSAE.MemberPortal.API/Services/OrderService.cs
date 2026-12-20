@@ -1,6 +1,7 @@
 using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
 using TRFSAE.MemberPortal.API.Models;
+using TRFSAE.MemberPortal.API.Enums;
 using System.Text.Json;
 using Supabase;
 
@@ -15,63 +16,79 @@ public class OrderService : IOrderService
         _supabaseClient = supabaseClient;
     }
 
-    public async Task<IEnumerable<OrderSummaryDto>> GetAllOrdersAsync()
-    {
-        var response = await _supabaseClient
-            .From<OrderModel>()
-            .Order(p => p.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Select("id,requesterId,name,subsystem,status,deadline")
-            .Get();
-
-        var orderSummaries = response.Models.Select(p => new OrderSummaryDto
-        {
-            Id = p.Id,
-            RequesterId = p.RequesterId,
-            Name = p.Name,
-            Subsystem = p.Subsystem,
-            Status = p.Status,
-            Deadline = p.Deadline,
-        });
-
-        return orderSummaries;
-    }
+    public async Task<IEnumerable<OrderSummaryDto>> GetAllOrdersAsync() =>
+        (await LoadOrdersAsync()).Select(o => (OrderSummaryDto)o);
 
     public async Task<OrderDetailDto?> GetOrderAsync(Guid id)
     {
-        var response = await _supabaseClient
-            .From<OrderModel>()
-            .Select("*")
-            .Where(p => p.Id == id)
-            .Single();
+        var order = (await LoadOrdersAsync()).FirstOrDefault(o => o.Id == id);
+        if (order is null) return null;
 
-        if (response == null)
-        {
-            Console.WriteLine($"Order not found.");
-            return null;
-        }
-
-        var orderDetail = new OrderDetailDto
-        {
-            Id = response.Id,
-            RequesterId = response.RequesterId,
-            Name = response.Name,
-            Subsystem = response.Subsystem,
-            Status = response.Status,
-            Deadline = response.Deadline,
-            Notes = response.Notes,
-            CreatedAt = response.CreatedAt,
-            UpdatedAt = response.UpdatedAt
-        };
-
-        return orderDetail;
+        var items = await _supabaseClient.From<OrderItemModel>().Where(i => i.OrderId == id).Get();
+        order.Items = items.Models.Select(ToItemDto).ToList();
+        return order;
     }
 
-    public async Task<bool> CreateOrderAsync(OrderCreateDto dto)
+    /// <summary>
+    /// Every order with its requester, total, part count and reviews, newest first.
+    /// ponytail: reads whole tables and joins in memory; fine for a team's few hundred orders a year,
+    /// move to a SQL view if it gets slow.
+    /// </summary>
+    private async Task<List<OrderDetailDto>> LoadOrdersAsync()
+    {
+        var orders = (await _supabaseClient.From<OrderModel>().Get()).Models;
+        var items = (await _supabaseClient.From<OrderItemModel>().Get()).Models.ToLookup(i => i.OrderId);
+        var reviews = (await _supabaseClient.From<OrderReviewModel>().Get()).Models.ToLookup(r => r.OrderId);
+        var users = (await _supabaseClient.From<UserModel>().Get()).Models.ToDictionary(u => u.Id);
+
+        // Order numbers aren't stored: TR{yy}-{nnn} counts orders by creation within each year.
+        // Stable as long as orders are never deleted (the API has no delete for them).
+        var numbers = orders
+            .GroupBy(o => o.CreatedAt.Year)
+            .SelectMany(year => year.OrderBy(o => o.CreatedAt).Select((o, i) => (o.Id, Number: $"TR{year.Key % 100:D2}-{i + 1:D3}")))
+            .ToDictionary(x => x.Id, x => x.Number);
+
+        return orders
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new OrderDetailDto
+            {
+                Id = o.Id,
+                OrderId = numbers[o.Id],
+                RequesterId = o.RequesterId,
+                Requester = users.TryGetValue(o.RequesterId, out var u)
+                    ? new OrderRequesterDto { DisplayName = u.Name, Subsystem = u.Subsystem }
+                    : new OrderRequesterDto { DisplayName = "Former member", Subsystem = o.Subsystem },
+                Name = o.Name,
+                Subsystem = o.Subsystem,
+                Status = o.Status,
+                Deadline = o.Deadline,
+                Notes = o.Notes,
+                Price = items[o.Id].Sum(i => i.Price * i.Quantity),
+                Length = items[o.Id].Count(),
+                Reviews = reviews[o.Id].Select(r => new OrderReviewDto { UserId = r.UserId, Name = users.TryGetValue(r.UserId, out var reviewer) ? reviewer.Name : "Former member", Value = r.Value, CreatedAt = r.CreatedAt }).ToList(),
+                CreatedAt = o.CreatedAt,
+                UpdatedAt = o.UpdatedAt
+            })
+            .ToList();
+    }
+
+    private static OrderItemDto ToItemDto(OrderItemModel i) => new()
+    {
+        Id = i.Id,
+        Name = i.Name,
+        PartNumber = i.PartNumber,
+        Supplier = i.Supplier,
+        Url = i.URL,
+        Quantity = i.Quantity,
+        Price = i.Price
+    };
+
+    public async Task<bool> CreateOrderAsync(OrderCreateDto dto, Guid requesterId)
     {
         var newOrder = new OrderModel
         {
             Id = Guid.NewGuid(),
-            RequesterId = new Guid("8cff6494-d336-4d38-947e-ff299ae3d204"), // temp until JWT is setup
+            RequesterId = requesterId,
             Name = dto.Name,
             Subsystem = dto.Subsystem,
             Status = dto.Status,
@@ -83,13 +100,27 @@ public class OrderService : IOrderService
 
         try
         {
-            var response = await _supabaseClient
-                .From<OrderModel>()
-                .Insert(newOrder);
+            await _supabaseClient.From<OrderModel>().Insert(newOrder);
+            if (dto.Items.Count > 0)
+            {
+                await _supabaseClient.From<OrderItemModel>().Insert(dto.Items.Select(i => new OrderItemModel
+                {
+                    Id = Guid.NewGuid(),
+                    OrderId = newOrder.Id,
+                    Name = i.Name,
+                    PartNumber = i.PartNumber,
+                    Supplier = i.Supplier,
+                    URL = i.Url,
+                    Quantity = i.Quantity,
+                    Price = i.Price
+                }).ToList());
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error creating Order: {ex.Message}");
+            // Don't leave an order with no parts behind; items cascade with it.
+            await _supabaseClient.From<OrderModel>().Where(o => o.Id == newOrder.Id).Delete();
             return false;
         }
 
@@ -145,11 +176,11 @@ public class OrderService : IOrderService
         }
     }   
 
-    public async Task<bool> CreateOrderReviewAsync(Guid orderId, bool value)
+    public async Task<bool> CreateOrderReviewAsync(Guid orderId, Guid userId, bool value)
     {
         var review = new OrderReviewModel
         {
-            UserId = new Guid("8cff6494-d336-4d38-947e-ff299ae3d204"), // temp until JWT is setup
+            UserId = userId,
             OrderId = orderId,
             Value = value,
             CreatedAt = DateTime.UtcNow
@@ -157,9 +188,15 @@ public class OrderService : IOrderService
 
         try
         {
-            await _supabaseClient
-                .From<OrderReviewModel>()
-                .Insert(review);
+            // One review per person per order: the table's primary key rejects a second one.
+            await _supabaseClient.From<OrderReviewModel>().Insert(review);
+
+            // One denial stops the order; three approvals clear it for purchase.
+            var reviews = (await _supabaseClient.From<OrderReviewModel>().Where(r => r.OrderId == orderId).Get()).Models;
+            OrderStatus? status = !value ? OrderStatus.Denied
+                : reviews.Count(r => r.Value) >= RequiredApprovals ? OrderStatus.Approved
+                : null;
+            if (status is not null) await UpdateOrderAsync(orderId, new OrderUpdateDto { Status = status });
         }
         catch (Exception ex)
         {
@@ -170,5 +207,6 @@ public class OrderService : IOrderService
         return true;
     }
 
-
+    /// <summary>Approvals an order needs. Matches REQUIRED_APPROVALS in the client.</summary>
+    private const int RequiredApprovals = 3;
 }

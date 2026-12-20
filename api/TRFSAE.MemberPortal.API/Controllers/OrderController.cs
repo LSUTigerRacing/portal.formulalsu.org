@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
-using Supabase;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
 
@@ -10,11 +9,17 @@ namespace TRFSAE.MemberPortal.API.Controllers;
 public class OrderController : ControllerBase
 {
     private readonly IOrderService _orderService;
+    private readonly IUserService _userService;
 
-    public OrderController(IOrderService orderService)
+    public OrderController(IOrderService orderService, IUserService userService)
     {
         _orderService = orderService;
+        _userService = userService;
     }
+
+    /// <summary>The signed-in member's user ID, or null if their email has no member record.</summary>
+    private async Task<Guid?> CurrentUserIdAsync() =>
+        PortalAccess.Email(User) is { } email ? (await _userService.GetUserByEmailAsync(email))?.Id : null;
 
     [HttpGet("list")]
     public async Task<IActionResult> GetAllOrdersAsync()
@@ -33,7 +38,8 @@ public class OrderController : ControllerBase
     [HttpPost("create")]
     public async Task<IActionResult> CreateOrderAsync(OrderCreateDto dto)
     {
-        var created = await _orderService.CreateOrderAsync(dto);
+        if (await CurrentUserIdAsync() is not { } me) return Forbid();
+        var created = await _orderService.CreateOrderAsync(dto, me);
         return Ok(created);
     }
 
@@ -47,7 +53,8 @@ public class OrderController : ControllerBase
     [HttpPost("review")]
     public async Task<IActionResult> CreateOrderReviewAsync([FromQuery] Guid id, [FromBody] bool value)
     {
-        var created = await _orderService.CreateOrderReviewAsync(id, value);
+        if (await CurrentUserIdAsync() is not { } me) return Forbid();
+        var created = await _orderService.CreateOrderReviewAsync(id, me, value);
         return Ok(created);
     }
 }

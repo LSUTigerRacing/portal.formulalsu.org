@@ -1,34 +1,37 @@
 using System.Text.Json.Serialization;
-using TRFSAE.MemberPortal.API.Enums;
 
 namespace TRFSAE.MemberPortal.API.DTOs;
 
-public class OrderDetailDto
+/// <summary>One order with its parts and notes: the full `TRAPI.Order`.</summary>
+public class OrderDetailDto : OrderSummaryDto
+{
+    [JsonPropertyName("notes")]
+    public string? Notes { get; set; }
+
+    [JsonPropertyName("items")]
+    public List<OrderItemDto> Items { get; set; } = [];
+}
+
+public class OrderItemDto
 {
     [JsonPropertyName("id")]
     public Guid Id { get; set; }
 
-    [JsonPropertyName("requesterId")]
-    public Guid RequesterId { get; set; }
-
     [JsonPropertyName("name")]
     public string Name { get; set; } = null!;
 
-    [JsonPropertyName("subsystem")]
-    public Subsystem Subsystem { get; set; }
+    [JsonPropertyName("partNumber")]
+    public string PartNumber { get; set; } = null!;
 
-    [JsonPropertyName("status")]
-    public OrderStatus Status { get; set; }
+    [JsonPropertyName("supplier")]
+    public string Supplier { get; set; } = null!;
 
-    [JsonPropertyName("deadline")]
-    public DateTime Deadline { get; set; }
+    [JsonPropertyName("url")]
+    public string Url { get; set; } = null!;
 
-    [JsonPropertyName("notes")]
-    public string? Notes { get; set; }
+    [JsonPropertyName("quantity")]
+    public int Quantity { get; set; }
 
-    [JsonPropertyName("createdAt")]
-    public DateTime CreatedAt { get; set; }
-
-    [JsonPropertyName("updatedAt")]
-    public DateTime UpdatedAt { get; set; }
+    [JsonPropertyName("price")]
+    public decimal Price { get; set; }
 }
