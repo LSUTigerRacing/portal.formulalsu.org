@@ -32,12 +32,17 @@ jobs:
         run: bun typecheck
         working-directory: ./database
 
-      - name: Generate Migrations
-        run: bun run build && bun db:generate
+      # Fails if the schema changed without a matching migration committed in database/drizzle.
+      - name: Check Migrations
+        run: |
+          bun db:check
+          bun db:generate
+          git add --intent-to-add drizzle
+          git diff --exit-code --stat -- drizzle
         working-directory: ./database
 
-      # Fails for some reason, skipping for now.
+      # Off until production has the baseline recorded (see database/README.md).
       - name: Deploy Migrations
         if: github.ref_name == 'main' && false
-        run: bun db:push -- --force
+        run: bun db:migrate
         working-directory: ./database
