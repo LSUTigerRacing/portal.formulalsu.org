@@ -7,7 +7,8 @@ public interface IProjectService
 {
     Task<IEnumerable<ProjectSummaryDto>> GetAllProjectsAsync();
     Task<ProjectDetailDto?> GetProjectByIdAsync(int id);
-    Task<bool> CreateProjectAsync(CreateProjectDto createDto);
+    Task CreateProjectAsync(CreateProjectDto createDto, Guid authorId);
+    /// <returns>False if the project doesn't exist.</returns>
     Task<bool> UpdateProjectAsync(int id, UpdateProjectDto updateDto);
-    Task<bool> DeleteProjectAsync(int id);
+    Task DeleteProjectAsync(int id);
 }

@@ -68,14 +68,14 @@ public class TaskService : ITaskService
         return taskDetail;
     }
 
-    public async Task<bool> CreateTaskAsync(int projectId, Guid columnId, CreateTaskDto createDto)
+    public async Task CreateTaskAsync(int projectId, Guid columnId, CreateTaskDto createDto, Guid authorId)
     {
         var newTask = new ProjectTaskModel
         {
             Id = Guid.NewGuid(),
             ProjectId = projectId,
             ColumnId = columnId,
-            AuthorId = new Guid("f1ea4117-d20b-4e9b-a913-b3fa3180b101"), // This should be replaced with the actual author ID from the context
+            AuthorId = authorId,
             Title = createDto.Title,
             Description = createDto.Description,
             Priority = createDto.Priority,
@@ -84,72 +84,52 @@ public class TaskService : ITaskService
             UpdatedAt = DateTime.UtcNow
         };
 
-        try
-        {
-            var response = await _supabaseClient
-            .From<ProjectTaskModel>()
-            .Insert(newTask);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating task: {ex.Message}");
-            return false;
-        }
-
-        return true;
+        await _supabaseClient.From<ProjectTaskModel>().Insert(newTask);
     }
 
     public async Task<bool> UpdateTaskAsync(Guid id, UpdateTaskDto updateDto)
     {
-        try
+        var model = await _supabaseClient.From<ProjectTaskModel>()
+            .Where(p => p.Id == id)
+            .Single();
+
+        if (model == null)
         {
-            var model = await _supabaseClient.From<ProjectTaskModel>()
-                .Where(p => p.Id == id)
-                .Single();
-
-            if (model == null)
-            {
-                Console.WriteLine("Task not found");
-                return false;
-            }
-
-            if (!string.IsNullOrEmpty(updateDto.Title))
-            {
-                model.Title = updateDto.Title;
-            }
-            if (!string.IsNullOrEmpty(updateDto.Description))
-            {
-                model.Description = updateDto.Description;
-            }
-            if (updateDto.Priority != null)
-            {
-                model.Priority = updateDto.Priority.Value;
-            }
-            if (updateDto.Completed != null)
-            {
-                model.Completed = updateDto.Completed.Value;
-            }
-            if (updateDto.ColumnId != null)
-            {
-                model.ColumnId = updateDto.ColumnId.Value;
-            }
-            if (updateDto.Deadline != null)
-            {
-                model.Deadline = updateDto.Deadline;
-            }
-            model.UpdatedAt = DateTime.UtcNow;
-
-            var response = await _supabaseClient
-                .From<ProjectTaskModel>()
-                .Update(model);
-
-            return response.Models.Count > 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to update task: {ex.Message}");
+            Console.WriteLine("Task not found");
             return false;
         }
+
+        if (!string.IsNullOrEmpty(updateDto.Title))
+        {
+            model.Title = updateDto.Title;
+        }
+        if (!string.IsNullOrEmpty(updateDto.Description))
+        {
+            model.Description = updateDto.Description;
+        }
+        if (updateDto.Priority != null)
+        {
+            model.Priority = updateDto.Priority.Value;
+        }
+        if (updateDto.Completed != null)
+        {
+            model.Completed = updateDto.Completed.Value;
+        }
+        if (updateDto.ColumnId != null)
+        {
+            model.ColumnId = updateDto.ColumnId.Value;
+        }
+        if (updateDto.Deadline != null)
+        {
+            model.Deadline = updateDto.Deadline;
+        }
+        model.UpdatedAt = DateTime.UtcNow;
+
+        var response = await _supabaseClient
+            .From<ProjectTaskModel>()
+            .Update(model);
+
+        return response.Models.Count > 0;
     }
     
     public async Task<bool> DeleteTaskAsync(Guid id)

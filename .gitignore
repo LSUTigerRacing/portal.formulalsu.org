@@ -37,3 +37,6 @@ dist/
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 tsconfig.tsbuildinfo
+
+# Claude Code
+CLAUDE.md

@@ -7,7 +7,9 @@ public interface ITaskService
 {
     Task<List<TaskDetailDto>> GetAllTasksAsync(Guid columnId);
     Task<TaskDetailDto?> GetTasksByIdAsync(Guid id);
-    Task<bool> CreateTaskAsync(int projectId, Guid columnId, CreateTaskDto createDto);
+    Task CreateTaskAsync(int projectId, Guid columnId, CreateTaskDto createDto, Guid authorId);
+    /// <returns>False if the task doesn't exist.</returns>
     Task<bool> UpdateTaskAsync(Guid id, UpdateTaskDto updateDto);
+    /// <returns>False if the task doesn't exist.</returns>
     Task<bool> DeleteTaskAsync(Guid id);
 }

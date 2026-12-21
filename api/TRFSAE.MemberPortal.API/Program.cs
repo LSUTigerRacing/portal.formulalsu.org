@@ -146,6 +146,10 @@ static class PortalAccess
 
     /// <summary>The caller's sign-in email, lowercased.</summary>
     public static string? Email(System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("email")?.Value.ToLowerInvariant();
+
+    /// <summary>The caller's member record ID, or null if their sign-in email has no member record.</summary>
+    public static async Task<Guid?> MemberIdAsync(System.Security.Claims.ClaimsPrincipal user, IUserService users) =>
+        Email(user) is { } email ? (await users.GetUserByEmailAsync(email))?.Id : null;
 }
 
 sealed class JwksRetriever : IConfigurationRetriever<JsonWebKeySet>

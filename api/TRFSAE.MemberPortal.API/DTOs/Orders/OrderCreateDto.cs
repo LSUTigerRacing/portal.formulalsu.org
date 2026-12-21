@@ -10,8 +10,6 @@ public class OrderCreateDto
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public Subsystem Subsystem { get; set; }
 
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public DateTime Deadline { get; set; }
     public string? Notes { get; set; }
 

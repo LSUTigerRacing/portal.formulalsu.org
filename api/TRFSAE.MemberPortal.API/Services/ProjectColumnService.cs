@@ -57,7 +57,7 @@ public class ProjectColumnService : IProjectColumnService
         return columnResponses;
     }
 
-    public async Task<bool> CreateColumnAsync(int projectId, CreateColumnDto createDto)
+    public async Task CreateColumnAsync(int projectId, CreateColumnDto createDto)
     {
         var columnId = Guid.NewGuid();
 
@@ -69,71 +69,37 @@ public class ProjectColumnService : IProjectColumnService
             Color = createDto.Color
         };
 
-        try
-        {
-            var response = await _supabaseClient
-                .From<ProjectColumnModel>()
-                .Insert(newColumn);
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error attempting insert: {ex.Message}");
-            return false;
-        }
+        await _supabaseClient.From<ProjectColumnModel>().Insert(newColumn);
     }
 
     public async Task<bool> UpdateColumnAsync(Guid id, UpdateColumnDto updateDto)
     {
-        try
+        var model = await _supabaseClient.From<ProjectColumnModel>()
+            .Where(p => p.Id == id)
+            .Single();
+
+        if (model == null)
         {
-            var model = await _supabaseClient.From<ProjectColumnModel>()
-                .Where(p => p.Id == id)
-                .Single();
-
-            if (model == null)
-            {
-                Console.WriteLine("Column not found");
-                return false;
-            }
-
-            if (!string.IsNullOrEmpty(updateDto.Title))
-            {
-                model.Title = updateDto.Title;
-            }
-            if (updateDto.Color != null)
-            {
-                model.Color = updateDto.Color.Value;
-            }
-
-            var response = await _supabaseClient
-                .From<ProjectColumnModel>()
-                .Update(model);
-
-            return response.Models.Count > 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error attempting update: {ex.Message}");
+            Console.WriteLine("Column not found");
             return false;
         }
+
+        if (!string.IsNullOrEmpty(updateDto.Title))
+        {
+            model.Title = updateDto.Title;
+        }
+        if (updateDto.Color != null)
+        {
+            model.Color = updateDto.Color.Value;
+        }
+
+        var response = await _supabaseClient
+            .From<ProjectColumnModel>()
+            .Update(model);
+
+        return response.Models.Count > 0;
     }
 
-    public async Task<bool> DeleteColumnAsync(Guid id)
-    {
-        try
-        {
-            await _supabaseClient
-            .From<ProjectColumnModel>()
-            .Where(x => x.Id == id)
-            .Delete();
-
-            return true;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"Delete Failed: {e.Message}");
-            return false;
-        }    }
+    public async Task DeleteColumnAsync(Guid id) =>
+        await _supabaseClient.From<ProjectColumnModel>().Where(x => x.Id == id).Delete();
 }

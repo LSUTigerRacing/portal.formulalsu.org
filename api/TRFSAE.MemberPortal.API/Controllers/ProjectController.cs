@@ -10,9 +10,11 @@ namespace TRFSAE.MemberPortal.API.Controllers;
 public class ProjectController : ControllerBase
 {
     private readonly IProjectService _ProjectService;
-    public ProjectController(IProjectService projectService)
+    private readonly IUserService _userService;
+    public ProjectController(IProjectService projectService, IUserService userService)
     {
         _ProjectService = projectService;
+        _userService = userService;
     }
 
     [HttpGet("list")]
@@ -32,21 +34,19 @@ public class ProjectController : ControllerBase
     [HttpPost("create")]
     public async Task<IActionResult> CreateProject(CreateProjectDto createDto)
     {
-        var project = await _ProjectService.CreateProjectAsync(createDto);
-        return Ok(project);
+        if (await PortalAccess.MemberIdAsync(User, _userService) is not { } me) return Forbid();
+        await _ProjectService.CreateProjectAsync(createDto, me);
+        return Ok();
     }
 
     [HttpPatch("update")]
-    public async Task<IActionResult> UpdateProject([FromQuery] int id, UpdateProjectDto updateDto)
-    {
-        var project = await _ProjectService.UpdateProjectAsync(id, updateDto);
-        return Ok(project);
-    }
+    public async Task<IActionResult> UpdateProject([FromQuery] int id, UpdateProjectDto updateDto) =>
+        await _ProjectService.UpdateProjectAsync(id, updateDto) ? Ok() : NotFound();
 
     [HttpDelete("delete")]
-    public async Task<IActionResult> DeleteProject([FromQuery] int id) // needs to be turned into RPC; return value is true as long as GUID is valid
+    public async Task<IActionResult> DeleteProject([FromQuery] int id)
     {
-        var project = await _ProjectService.DeleteProjectAsync(id);
-        return Ok(project);
+        await _ProjectService.DeleteProjectAsync(id);
+        return Ok();
     }
 }
