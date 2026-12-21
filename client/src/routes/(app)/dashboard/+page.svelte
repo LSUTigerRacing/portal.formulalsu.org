@@ -37,7 +37,7 @@
     </a>
 {/if}
 
-<SeasonSectors next={data.nextOnRoadmap} />
+<SeasonSectors season={data.season} next={data.nextOnRoadmap} />
 
 <div class="grid gap-8 lg:grid-cols-5 mt-10">
     <section aria-labelledby="tasks-heading" class="lg:col-span-3">

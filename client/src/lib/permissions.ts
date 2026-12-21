@@ -39,6 +39,9 @@ export const canSeeRoster = (me: Member): boolean => isAdmin(me) || isLead(me);
 /** Whether `me` sees orders other than their own. */
 export const seesOthersOrders = (me: Member): boolean => isFinance(me) || isAdmin(me) || isLead(me);
 
+/** Leads and admins edit the season roadmap. */
+export const canEditSeason = (me: Member): boolean => isAdmin(me) || isLead(me);
+
 /** Admins assign roles up to System Lead and manage everyone below Admin. Superadmins manage anyone. */
 export const canAssignRole = (me: Member, role: Role): boolean =>
     me.role === Role.Superadmin || (me.role === Role.Admin && role !== Role.Admin && role !== Role.Superadmin);
