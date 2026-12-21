@@ -70,7 +70,7 @@
         <form onsubmit={submit} class="grid gap-5">
             <DialogHeader>
                 <DialogTitle>Add member</DialogTitle>
-                <DialogDescription>They can sign in with their LSU email once added.</DialogDescription>
+                <DialogDescription>Adding them also lets them sign in to the portal with this email. Give them other team apps on App access.</DialogDescription>
             </DialogHeader>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2 sm:col-span-2">

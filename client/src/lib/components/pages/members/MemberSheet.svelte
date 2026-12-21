@@ -112,7 +112,7 @@
     <AlertDialogContent>
         <AlertDialogHeader>
             <AlertDialogTitle>Remove {user?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>They lose access to the portal and are taken off their projects. This can't be undone.</AlertDialogDescription>
+            <AlertDialogDescription>They lose access to the portal and every team app, and their projects, tasks, and order reviews are deleted. This can't be undone.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
             <AlertDialogCancel>Keep member</AlertDialogCancel>
