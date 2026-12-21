@@ -62,20 +62,5 @@ export const actions = {
             : await db.from("access").delete().eq("email", email).eq("app", app);
         if (failed) return fail(500, { message: "That change didn't save. Try again." });
         return { message: `Saved. ${email} sees the change the next time they sign in, or within an hour.` };
-    },
-
-    /** Add someone by their Google address. They start as a portal member; pick other apps in the table. */
-    add: async ({ locals, request }) => {
-        const editor = await requireAdmin(locals);
-        const email = String((await request.formData()).get("email") ?? "")
-            .trim()
-            .toLowerCase();
-        if (!EMAIL.test(email)) return fail(400, { message: "Enter the Google email address they sign in with." });
-
-        const { error: failed } = await adminClient()
-            .from("access")
-            .upsert({ email, app: "portal", level: "member", granted_by: editor }, { ignoreDuplicates: true });
-        if (failed) return fail(500, { message: "Couldn't add them. Try again." });
-        return { message: `Added ${email}. They can sign in now.` };
     }
 } satisfies Actions;

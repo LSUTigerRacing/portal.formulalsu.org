@@ -46,7 +46,7 @@ public class UserController : ControllerBase
     {
         var me = (await PortalAccess.MemberAsync(User, _userService))!;
         if (!Permissions.CanAssignRole(me, model.Role)) return RoleRefused();
-        await _userService.CreateUserAsync(model);
+        await _userService.CreateUserAsync(model, me.Email);
         return Ok();
     }
 

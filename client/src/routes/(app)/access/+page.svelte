@@ -4,9 +4,6 @@
     import { enhance } from "$app/forms";
     import type { SubmitFunction } from "@sveltejs/kit";
 
-    import { Button } from "$lib/components/ui/button";
-    import { Input } from "$lib/components/ui/input";
-    import { Label } from "$lib/components/ui/label";
     import { NativeSelect, NativeSelectOption } from "$lib/components/ui/native-select";
 
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
@@ -28,13 +25,9 @@
 
 <PageHeader title="App access" description="Choose who can use each team app. People see a change the next time they sign in, or within an hour." />
 
-<form method="POST" action="?/add" use:enhance={notify} class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end">
-    <div class="grid gap-2 grow max-w-md">
-        <Label for="add-email">Add a person</Label>
-        <Input id="add-email" name="email" type="email" required placeholder="their.name@gmail.com" autocomplete="off" />
-    </div>
-    <Button type="submit">Add to the portal</Button>
-</form>
+<p class="mb-8 text-muted-foreground">
+    To add someone, add them on <a href="/members" class="font-semibold text-foreground underline underline-offset-4">Members</a>: that also lets them sign in here. Removing a member takes away all of their access.
+</p>
 
 {#key version}
     <div class="overflow-x-auto rounded-lg border bg-card">
@@ -66,7 +59,7 @@
                         {/each}
                     </tr>
                 {:else}
-                    <tr><td colspan={data.apps.length + 1} class="px-4 py-6 text-muted-foreground">Nobody has access yet. Add someone above.</td></tr>
+                    <tr><td colspan={data.apps.length + 1} class="px-4 py-6 text-muted-foreground">Nobody has access yet. Add members on the Members page.</td></tr>
                 {/each}
             </tbody>
         </table>
