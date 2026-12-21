@@ -45,14 +45,17 @@
 
     const change = (...args: SaveArgs): Promise<boolean> => saveChange(data.sample, ...args);
 
-    /** Move a task between columns on the page only. */
+    /** The last column counts as done, here and in the API (TaskService.IsDoneColumnAsync). */
+    const isDone = (columnId: string): boolean => columns.at(-1)?.id === columnId;
+
+    /** Move a task between columns on the page only. A task is completed exactly when it's in the last column. */
     function relocate(taskId: string, columnId: string): void {
         const from = columns.find(column => column.tasks.some(task => task.id === taskId));
         const to = columns.find(column => column.id === columnId);
         if (!from || !to || from === to) return;
         const index = from.tasks.findIndex(task => task.id === taskId);
         const [task] = from.tasks.splice(index, 1);
-        to.tasks.push({ ...task!, columnId });
+        to.tasks.push({ ...task!, columnId, completed: isDone(columnId) });
     }
 
     function addTask(columnId: string, title: string): void {
@@ -72,7 +75,7 @@
                     assignees: [{ name: data.me.name, avatar: data.me.avatar }],
                     title,
                     priority: ProjectTaskPriority.Medium,
-                    completed: false,
+                    completed: isDone(columnId),
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString()
                 });

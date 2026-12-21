@@ -14,6 +14,7 @@
     import OrderStatusBadge from "$lib/components/pages/orders/OrderStatusBadge.svelte";
     import ReviewMeter from "$lib/components/pages/orders/ReviewMeter.svelte";
     import { REQUIRED_APPROVALS } from "$lib/components/pages/orders/status";
+    import { isFinance, seesOthersOrders } from "$lib/permissions";
 
     import { api } from "$lib/modules/API";
     import { saveChange, type SaveArgs } from "$lib/save.ts";
@@ -33,15 +34,15 @@
     });
 
     // Stages group the lifecycle into the questions people ask: what needs review, what's coming, what's done.
-    const stages = [
+    const stages = $derived([
         { label: "All", match: () => true },
-        { label: "Needs review", match: (o: Order) => o.status === OrderStatus.Pending },
+        { label: isFinance(data.me) ? "Needs review" : "In review", match: (o: Order) => o.status === OrderStatus.Pending },
         { label: "To order", match: (o: Order) => o.status === OrderStatus.Approved },
         { label: "Ordered", match: (o: Order) => o.status === OrderStatus.Delivering },
         { label: "Ready for pickup", match: (o: Order) => o.status === OrderStatus.Delivered },
         { label: "Picked up", match: (o: Order) => o.status === OrderStatus.Claimed },
         { label: "Denied", match: (o: Order) => o.status === OrderStatus.Denied }
-    ];
+    ]);
     let stage = $state(0);
     let query = $state("");
 
@@ -123,7 +124,13 @@
     }
 </script>
 
-<PageHeader title="Orders" description="Request parts, review requests, and track them until they arrive." sample={data.sample}>
+<PageHeader
+    title="Orders"
+    description={seesOthersOrders(data.me)
+        ? "Request parts, review requests, and track them until they arrive."
+        : "Request parts and track your requests until they arrive."}
+    sample={data.sample}
+>
     {#snippet actions()}
         <Button onclick={() => setParam("new", "")}>Request parts</Button>
     {/snippet}

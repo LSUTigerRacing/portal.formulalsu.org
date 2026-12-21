@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.DTOs;
+using TRFSAE.MemberPortal.API.Enums;
 using TRFSAE.MemberPortal.API.Interfaces;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
@@ -16,46 +17,62 @@ public class UserController : ControllerBase
         _userService = userService;
     }
 
+    /// <summary>The members the caller may see: everyone for admins, their area for leads, themselves otherwise.</summary>
     [HttpGet("list")]
     public async Task<IActionResult> GetAllUsers()
     {
+        if (await PortalAccess.MemberAsync(User, _userService) is not { } me) return Forbid();
         var users = await _userService.GetAllUsersAsync();
-        return Ok(users);
+        return Ok(users.Where(u => Permissions.CanSeeMember(me, u)));
     }
 
     /// <summary>The signed-in member's own record, matched by their sign-in email.</summary>
     [HttpGet("me")]
-    public async Task<IActionResult> GetMeAsync()
-    {
-        var email = PortalAccess.Email(User);
-        var user = email is null ? null : await _userService.GetUserByEmailAsync(email);
-        return user is null ? NotFound() : Ok(user);
-    }
+    public async Task<IActionResult> GetMeAsync() =>
+        await PortalAccess.MemberAsync(User, _userService) is { } me ? Ok(me) : NotFound();
 
     [HttpGet("fetch")]
     public async Task<IActionResult> GetUserByIDAsync([FromQuery] Guid id)
     {
+        if (await PortalAccess.MemberAsync(User, _userService) is not { } me) return Forbid();
         var user = await _userService.GetUserAsync(id);
-        return user is null ? NotFound() : Ok(user);
+        // A member the caller can't see reads as missing.
+        return user is null || !Permissions.CanSeeMember(me, user) ? NotFound() : Ok(user);
     }
 
     [HttpPost("create")]
     [Authorize(Policy = PortalAccess.AdminPolicy)]
     public async Task<IActionResult> CreateUserAsync(CreateUserDto model)
     {
+        var me = (await PortalAccess.MemberAsync(User, _userService))!;
+        if (!Permissions.CanAssignRole(me, model.Role)) return RoleRefused();
         await _userService.CreateUserAsync(model);
         return Ok();
     }
 
-    /// <summary>Admins can change anyone. Members can change only their own name, graduation year and shirt size.</summary>
+    /// <summary>
+    /// Admins change members below Admin (Superadmins change anyone). Everyone else can change only their own name,
+    /// graduation year and shirt size.
+    /// </summary>
     [HttpPatch("update")]
     public async Task<IActionResult> UpdateUserByIdAsync([FromQuery] Guid id, UserUpdateDto model)
     {
-        if (!PortalAccess.IsAdmin(User))
+        if (await PortalAccess.MemberAsync(User, _userService) is not { } me) return Forbid();
+        if (await _userService.GetUserAsync(id) is not { } target) return NotFound();
+
+        if (!Permissions.IsAdmin(me))
         {
             var adminOnly = model.Email is not null || model.StudentId is not null || model.Role is not null
-                || model.System is not null || model.Subsystem is not null || model.FeeStatus is not null || model.HazingStatus is not null;
-            if (await PortalAccess.MemberIdAsync(User, _userService) != id || adminOnly) return Forbid();
+                || model.System is not null || model.Subsystem is not null || model.FeeStatus is not null
+                || model.HazingStatus is not null || model.CanCreateProjects is not null;
+            if (me.Id != id || adminOnly) return Forbid();
+        }
+        else if (me.Id != id && !Permissions.CanAssignRole(me, target.Role)) return RoleRefused();
+        else if (model.Role is { } role)
+        {
+            if (!Permissions.CanAssignRole(me, role)) return RoleRefused();
+            if (target.Role == Role.SuperAdmin && role != Role.SuperAdmin && await IsLastSuperadminAsync(target))
+                return BadRequest("There has to be at least one Superadmin. Make someone else a Superadmin first.");
         }
 
         return await _userService.UpdateUserAsync(id, model) ? Ok() : NotFound();
@@ -65,7 +82,20 @@ public class UserController : ControllerBase
     [Authorize(Policy = PortalAccess.AdminPolicy)]
     public async Task<IActionResult> DeleteUserAsync([FromQuery] Guid id)
     {
+        var me = (await PortalAccess.MemberAsync(User, _userService))!;
+        if (await _userService.GetUserAsync(id) is not { } target) return Ok();
+        if (!Permissions.CanAssignRole(me, target.Role)) return RoleRefused();
+        if (target.Role == Role.SuperAdmin && await IsLastSuperadminAsync(target))
+            return BadRequest("There has to be at least one Superadmin. Make someone else a Superadmin first.");
+
         await _userService.DeleteUserAsync(id);
         return Ok();
     }
+
+    // ponytail: check-then-write, so two Superadmins demoting each other at the same instant could both succeed.
+    private async Task<bool> IsLastSuperadminAsync(UserDetailDto target) =>
+        (await _userService.GetAllUsersAsync()).All(u => u.Id == target.Id || u.Role != Role.SuperAdmin);
+
+    private ObjectResult RoleRefused() =>
+        StatusCode(StatusCodes.Status403Forbidden, "Admins manage members up to System Lead. Only a Superadmin can manage Admins and Superadmins.");
 }

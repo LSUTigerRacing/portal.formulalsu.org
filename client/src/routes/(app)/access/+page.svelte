@@ -74,5 +74,5 @@
 {/key}
 
 <p class="mt-4 text-sm text-muted-foreground">
-    "Admin" matters only in the member portal, where admins manage this page. Other apps check only that a person has access.
+    Apps check only that a person has access. Portal admin rights come from the member's role on the Members page, not from this table.
 </p>

@@ -68,6 +68,7 @@ public class UserService : IUserService
             ShirtSize = createDto.ShirtSize,
             System = createDto.System,
             Subsystem = createDto.Subsystem,
+            CanCreateProjects = createDto.CanCreateProjects,
             CreatedAt = DateTime.UtcNow,
         };
 
@@ -128,6 +129,10 @@ public class UserService : IUserService
         if (updateDto.Subsystem.HasValue)
         {
             model.Subsystem = updateDto.Subsystem.Value;
+        }
+        if (updateDto.CanCreateProjects.HasValue)
+        {
+            model.CanCreateProjects = updateDto.CanCreateProjects.Value;
         }
         model.UpdatedAt = DateTime.UtcNow;
 

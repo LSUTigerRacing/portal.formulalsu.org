@@ -40,6 +40,9 @@ public class UserModel : BaseModel
     [Column("gradYear")]
     public int GradYear { get; set; }
 
+    [Column("canCreateProjects")]
+    public bool CanCreateProjects { get; set; }
+
     [Column("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

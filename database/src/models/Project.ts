@@ -20,6 +20,8 @@ export const Project = pgTable.withRLS(
         subsystem: subsystems().notNull(),
         priority: projectPriority().notNull(),
         status: projectStatus().notNull().default(ProjectStatus.Draft),
+        /** Whether the project shows on the season roadmap. The creator unticks it for projects that aren't about the car. */
+        onRoadmap: t.boolean().notNull().default(true),
 
         startDate: t.timestamp({ withTimezone: true }).notNull(),
         deadline: t.timestamp({ withTimezone: true }).notNull(),

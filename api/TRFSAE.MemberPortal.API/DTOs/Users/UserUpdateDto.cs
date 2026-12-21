@@ -35,4 +35,7 @@ public class UserUpdateDto
 
     [JsonPropertyName("role")]
     public Role? Role { get; set; }
+
+    [JsonPropertyName("canCreateProjects")]
+    public bool? CanCreateProjects { get; set; }
 }

@@ -15,6 +15,9 @@
     import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "$lib/components/ui/sheet";
     import { Switch } from "$lib/components/ui/switch";
 
+    import { page } from "$app/state";
+    import { canAssignRole, isAdmin } from "$lib/permissions";
+
     import { Role } from "@/common/config/enums.ts";
 
     import type { TRAPI } from "@/common/typings/api.ts";
@@ -25,6 +28,11 @@
         onUpdate: (user: TRAPI.User, patch: Partial<TRAPI.User>, done: string) => Promise<boolean>
         onRemove: (user: TRAPI.User) => Promise<void>
     } = $props();
+
+    const me = $derived(page.data.me);
+    // Leads read their area's records. Admins change members below Admin; Superadmins change anyone.
+    const editable = $derived(Boolean(user) && isAdmin(me) && (user!.id === me.id || canAssignRole(me, user!.role)));
+    const removable = $derived(Boolean(user) && isAdmin(me) && user!.id !== me.id && canAssignRole(me, user!.role));
 
     let confirmRemove = $state(false);
     // The switches and role picker change on click. If the save fails, redraw them from `user`, which didn't change.
@@ -56,9 +64,10 @@
                             id="member-role"
                             class="w-full"
                             value={user.role}
+                            disabled={!editable}
                             onchange={event => save({ role: event.currentTarget.value as Role }, `${user.name} is now ${event.currentTarget.value}`)}
                         >
-                            {#each Object.values(Role) as role (role)}
+                            {#each Object.values(Role).filter(role => role === user.role || canAssignRole(me, role)) as role (role)}
                                 <NativeSelectOption value={role}>{role}</NativeSelectOption>
                             {/each}
                         </NativeSelect>
@@ -68,18 +77,33 @@
                         <legend class="text-sm font-medium mb-1">Membership</legend>
                         <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
                             <Label for="member-fee" class="font-normal">Dues paid</Label>
-                            <Switch id="member-fee" checked={user.feeStatus} onCheckedChange={checked => save({ feeStatus: checked }, checked ? "Marked dues as paid" : "Marked dues as unpaid")} />
+                            <Switch id="member-fee" disabled={!editable} checked={user.feeStatus} onCheckedChange={checked => save({ feeStatus: checked }, checked ? "Marked dues as paid" : "Marked dues as unpaid")} />
                         </div>
                         <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
                             <Label for="member-hazing" class="font-normal">Hazing certificate on file</Label>
-                            <Switch id="member-hazing" checked={user.hazingStatus} onCheckedChange={checked => save({ hazingStatus: checked }, checked ? "Certificate marked on file" : "Certificate marked missing")} />
+                            <Switch id="member-hazing" disabled={!editable} checked={user.hazingStatus} onCheckedChange={checked => save({ hazingStatus: checked }, checked ? "Certificate marked on file" : "Certificate marked missing")} />
                         </div>
                     </fieldset>
+
+                    {#if user.role === Role.Member}
+                        <div class="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+                            <div class="grid gap-0.5">
+                                <Label for="member-projects" class="font-normal">Can create projects</Label>
+                                <p class="text-xs text-muted-foreground">Leads and admins can already. Grant it to senior members.</p>
+                            </div>
+                            <Switch id="member-projects" disabled={!editable} checked={user.canCreateProjects} onCheckedChange={checked => save({ canCreateProjects: checked }, checked ? `${user.name} can create projects` : `${user.name} can't create projects`)} />
+                        </div>
+                    {/if}
+                    {#if !editable}
+                        <p class="text-sm text-muted-foreground">{isAdmin(me) ? "Only a Superadmin can change Admins and Superadmins." : "Only admins can change member records."}</p>
+                    {/if}
                 {/key}
             </div>
-            <SheetFooter class="border-t">
-                <Button variant="outline" class="text-destructive hover:text-destructive" onclick={() => (confirmRemove = true)}>Remove from team</Button>
-            </SheetFooter>
+            {#if removable}
+                <SheetFooter class="border-t">
+                    <Button variant="outline" class="text-destructive hover:text-destructive" onclick={() => (confirmRemove = true)}>Remove from team</Button>
+                </SheetFooter>
+            {/if}
         {/if}
     </SheetContent>
 </Sheet>

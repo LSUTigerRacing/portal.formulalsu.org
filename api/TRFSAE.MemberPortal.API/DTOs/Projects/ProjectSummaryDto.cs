@@ -17,6 +17,9 @@ public class ProjectSummaryDto
     [JsonPropertyName("status")]
     public ProjectStatus Status { get; set; }
 
+    [JsonPropertyName("onRoadmap")]
+    public bool OnRoadmap { get; set; }
+
     [JsonPropertyName("deadline")]
     public DateTime Deadline { get; set; }
 

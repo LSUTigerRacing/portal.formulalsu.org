@@ -57,6 +57,7 @@ function user(
         shirtSize: ShirtSize.M,
         hazingStatus: true,
         feeStatus: true,
+        canCreateProjects: false,
         createdAt: stamp,
         updatedAt: stamp,
         ...extra
@@ -65,7 +66,7 @@ function user(
 
 export const sampleUsers: TRAPI.User[] = [
     user("1", "Avery Thibodeaux", System.Powertrain, Subsystem.Battery, 2027, {
-        role: Role.SubsystemLead,
+        role: Role.Superadmin,
         feeStatus: false
     }),
     user("2", "Marcus Landry", System.Chassis, Subsystem.Suspension, 2028),
@@ -267,6 +268,7 @@ export const sampleProjects = [
         priority: ProjectPriority.High,
         status: ProjectStatus.Active,
         deadline: "2026-12-20",
+        onRoadmap: true,
         progress: 62,
         users: [avery, tyler]
     },
@@ -276,6 +278,7 @@ export const sampleProjects = [
         priority: ProjectPriority.High,
         status: ProjectStatus.Active,
         deadline: "2027-01-10",
+        onRoadmap: true,
         progress: 40,
         users: [marcus, leah]
     },
@@ -285,6 +288,7 @@ export const sampleProjects = [
         priority: ProjectPriority.Medium,
         status: ProjectStatus.Active,
         deadline: "2027-01-25",
+        onRoadmap: true,
         progress: 30,
         users: [priya, sam]
     },
@@ -294,6 +298,7 @@ export const sampleProjects = [
         priority: ProjectPriority.Medium,
         status: ProjectStatus.OnHold,
         deadline: "2027-02-15",
+        onRoadmap: true,
         progress: 15,
         users: [olivia]
     },
@@ -303,6 +308,7 @@ export const sampleProjects = [
         priority: ProjectPriority.Low,
         status: ProjectStatus.Completed,
         deadline: "2026-11-01",
+        onRoadmap: true,
         progress: 100,
         users: [diego]
     },
@@ -312,6 +318,7 @@ export const sampleProjects = [
         priority: ProjectPriority.Low,
         status: ProjectStatus.Draft,
         deadline: "2027-01-15",
+        onRoadmap: false,
         progress: 0,
         users: []
     }

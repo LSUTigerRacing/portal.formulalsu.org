@@ -20,6 +20,7 @@ public class ProjectColumnService : IProjectColumnService
             .From<ProjectColumnModel>()
             .Where(p => p.ProjectId == projectId)
             .Order(p => p.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Order(p => p.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Select("*")
             .Get();
 
@@ -57,6 +58,9 @@ public class ProjectColumnService : IProjectColumnService
 
         return columnResponses;
     }
+
+    public async Task<ProjectColumnModel?> FindAsync(Guid id) =>
+        await _supabaseClient.From<ProjectColumnModel>().Where(c => c.Id == id).Single();
 
     public async Task CreateColumnAsync(int projectId, CreateColumnDto createDto)
     {

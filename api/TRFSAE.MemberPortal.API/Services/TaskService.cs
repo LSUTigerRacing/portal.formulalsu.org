@@ -67,11 +67,27 @@ public class TaskService : ITaskService
             Description = createDto.Description,
             Priority = createDto.Priority,
             Deadline = createDto.Deadline,
+            Completed = await IsDoneColumnAsync(projectId, columnId),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
 
         await _supabaseClient.From<ProjectTaskModel>().Insert(newTask);
+    }
+
+    /// <summary>
+    /// Whether the column is the board's last one, which counts as "done". Same order as the board: position, then id,
+    /// since columns from before the position migration all have position 0.
+    /// </summary>
+    private async Task<bool> IsDoneColumnAsync(int projectId, Guid columnId)
+    {
+        var last = await _supabaseClient.From<ProjectColumnModel>()
+            .Where(c => c.ProjectId == projectId)
+            .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Descending)
+            .Order(c => c.Id, Supabase.Postgrest.Constants.Ordering.Descending)
+            .Limit(1)
+            .Single();
+        return last?.Id == columnId;
     }
 
     public async Task<bool> UpdateTaskAsync(Guid id, UpdateTaskDto updateDto)
@@ -98,13 +114,15 @@ public class TaskService : ITaskService
         {
             model.Priority = updateDto.Priority.Value;
         }
-        if (updateDto.Completed != null)
-        {
-            model.Completed = updateDto.Completed.Value;
-        }
         if (updateDto.ColumnId != null)
         {
+            // The column decides: in the last column a task is done, anywhere else it isn't.
             model.ColumnId = updateDto.ColumnId.Value;
+            model.Completed = await IsDoneColumnAsync(model.ProjectId, model.ColumnId);
+        }
+        else if (updateDto.Completed != null)
+        {
+            model.Completed = updateDto.Completed.Value;
         }
         if (updateDto.Deadline != null)
         {

@@ -17,15 +17,14 @@ export function adminClient(): SupabaseClient {
     return client;
 }
 
-/** Checked live against the table, not the token, which can be up to an hour old. */
-export async function isPortalAdmin(email: string): Promise<boolean> {
+/** Whether the member record for this email is a Superadmin. Case-insensitive, with LIKE wildcards escaped. */
+export async function isSuperadmin(email: string): Promise<boolean> {
     const { data } = await adminClient()
-        .from("access")
-        .select("level")
-        .eq("email", email)
-        .eq("app", "portal")
+        .from("user")
+        .select("role")
+        .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
         .maybeSingle();
-    return data?.level === "admin";
+    return data?.role === "Superadmin";
 }
 
 /** `?next=` resolved against this portal and the registered apps, or null if it points anywhere else. */

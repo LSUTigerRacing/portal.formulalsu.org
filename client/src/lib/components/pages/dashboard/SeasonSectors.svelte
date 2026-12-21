@@ -8,10 +8,9 @@
      * The season drawn like a motorsport timing board: each phase is a sector.
      * Finished sectors are purple, the current one fills with gold, upcoming ones are empty track.
      */
-    const { showLink = true }: { showLink?: boolean } = $props();
+    const { showLink = true, next }: { showLink?: boolean, next?: { title: string, deadline: string } } = $props();
 
     const status = seasonStatus();
-    const next = status.phases.flatMap(phase => phase.milestones).find(milestone => !milestone.done);
 
     // Fill the current sector once on load; the reduced-motion rule in index.css skips the animation.
     let filled = $state(false);
@@ -71,7 +70,7 @@
     {#if next || showLink}
         <div class="mt-8 pt-5 border-t border-board-track flex flex-wrap items-center justify-between gap-3 text-sm">
             {#if next}
-                <p><span class="text-board-muted">Next milestone</span> <span class="font-semibold">{next.title}</span> <span class="text-board-muted tabular-nums">{formatDate(next.date)}</span></p>
+                <p><span class="text-board-muted">Next on the roadmap</span> <span class="font-semibold">{next.title}</span> <span class="text-board-muted tabular-nums">{formatDate(next.deadline)}</span></p>
             {/if}
             {#if showLink}
                 <a href="/roadmap" class="font-semibold text-secondary underline-offset-4 hover:underline focus-visible:underline rounded-sm">See full roadmap</a>

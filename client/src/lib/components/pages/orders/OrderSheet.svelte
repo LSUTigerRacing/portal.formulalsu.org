@@ -22,6 +22,8 @@
 
     import OrderStatusBadge from "./OrderStatusBadge.svelte";
     import ReviewMeter from "./ReviewMeter.svelte";
+    import { isFinance } from "$lib/permissions";
+
     import { lifecycle, orderStatus } from "./status.ts";
 
     import { OrderStatus } from "@/common/config/enums.ts";
@@ -65,6 +67,9 @@
     let busy = $state(false);
 
     const myReview = $derived(order?.reviews.find(review => review.userId === page.data.me.id));
+    // Only finance acts on orders, and never on their own (the API refuses both too).
+    const finance = $derived(isFinance(page.data.me));
+    const mine = $derived(order?.requesterId === page.data.me.id);
     const step = $derived(order ? lifecycle.indexOf(order.status) : -1);
 
     // What the next step is for each status, from the finance team's point of view.
@@ -160,7 +165,11 @@
             </div>
 
             <SheetFooter class="border-t">
-                {#if order.status === OrderStatus.Pending}
+                {#if order.status === OrderStatus.Pending && !finance}
+                    <p class="text-sm text-muted-foreground">The finance team is reviewing this order.</p>
+                {:else if order.status === OrderStatus.Pending && mine}
+                    <p class="text-sm text-muted-foreground">Other finance members review your own orders.</p>
+                {:else if order.status === OrderStatus.Pending}
                     {#if myReview}
                         <p class="flex items-center gap-2 text-sm text-muted-foreground"><Check class="size-4 text-go" aria-hidden="true" /> You've reviewed this order.</p>
                     {:else}
@@ -169,7 +178,7 @@
                             <Button disabled={busy} onclick={() => run(() => onReview(order, true))}>Approve</Button>
                         </div>
                     {/if}
-                {:else if nextStep[order.status]}
+                {:else if finance && nextStep[order.status]}
                     {@const next = nextStep[order.status]!}
                     <Button disabled={busy} onclick={() => run(() => onAdvance(order, next.status, next.done))}>{next.label}</Button>
                 {:else if order.status === OrderStatus.Denied}

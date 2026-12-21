@@ -124,8 +124,8 @@ public class OrderService : IOrderService
         }
     }
 
-    public async Task<OrderStatus?> GetStatusAsync(Guid id) =>
-        (await _supabaseClient.From<OrderModel>().Where(o => o.Id == id).Single())?.Status;
+    public async Task<OrderModel?> FindAsync(Guid id) =>
+        await _supabaseClient.From<OrderModel>().Where(o => o.Id == id).Single();
 
     /// <summary>
     /// The status changes a person can make by hand, from each status. Approved and Denied come only from
@@ -182,7 +182,7 @@ public class OrderService : IOrderService
     public async Task<bool> CreateOrderReviewAsync(Guid orderId, Guid userId, bool value)
     {
         // Only orders still in review take reviews, so an approved or denied order can't be flipped.
-        if (await GetStatusAsync(orderId) != OrderStatus.Pending) return false;
+        if ((await FindAsync(orderId))?.Status != OrderStatus.Pending) return false;
         var existing = await _supabaseClient.From<OrderReviewModel>()
             .Where(r => r.OrderId == orderId && r.UserId == userId)
             .Get();

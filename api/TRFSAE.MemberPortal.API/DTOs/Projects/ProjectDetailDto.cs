@@ -26,6 +26,9 @@ public class ProjectDetailDto
     [JsonPropertyName("status")]
     public ProjectStatus Status { get; set; }
 
+    [JsonPropertyName("onRoadmap")]
+    public bool OnRoadmap { get; set; }
+
     [JsonPropertyName("startDate")]
     public DateTime StartDate { get; set; }
 

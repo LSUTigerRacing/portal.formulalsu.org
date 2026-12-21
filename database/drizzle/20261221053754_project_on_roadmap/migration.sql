@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "onRoadmap" boolean DEFAULT true NOT NULL;

@@ -26,6 +26,7 @@
     } from "$lib/components/ui/sidebar";
 
     import { teamApps } from "$lib/config/apps";
+    import { canSeeRoster, isSuperadmin } from "$lib/permissions";
     import { initials } from "$lib/utils";
 
     import Logo from "$lib/img/logos/logo.webp";
@@ -80,14 +81,14 @@
             </SidebarGroupContent>
         </SidebarGroup>
 
-        <!-- Admins only. `isAdmin` is also true in local development without Supabase, so Members can be tested. -->
-        {#if page.data.isAdmin}
+        <!-- Leads and admins. In local development the sample member is a Superadmin, so these can be tested. -->
+        {#if page.data.me && canSeeRoster(page.data.me)}
             <SidebarGroup>
                 <SidebarGroupLabel>Admin</SidebarGroupLabel>
                 <SidebarGroupContent>
                     <SidebarMenu>
                         {@render navItem({ title: "Members", href: "/members", icon: Users })}
-                        {#if page.data.member}
+                        {#if page.data.member && isSuperadmin(page.data.me)}
                             {@render navItem({ title: "App access", href: "/access", icon: KeyRound })}
                         {/if}
                     </SidebarMenu>

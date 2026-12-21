@@ -9,6 +9,7 @@ public class UpdateProjectDto
     public Subsystem? Subsystem { get; set; }
     public ProjectPriority? Priority { get; set; }
     public ProjectStatus? Status { get; set; }
+    public bool? OnRoadmap { get; set; }
     public DateTime? StartDate { get; set; }
     public DateTime? Deadline { get; set; }
 }

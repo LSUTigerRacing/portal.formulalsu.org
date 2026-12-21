@@ -10,6 +10,7 @@ export interface NewProjectProps {
     subsystem: Subsystem | undefined;
     status: ProjectStatus;
     priority: ProjectPriority;
+    onRoadmap: boolean;
     memberEmail: TRAPI.User["email"];
     members: Array<TRAPI.User["email"]>;
     startDateOpen: boolean;
@@ -30,6 +31,7 @@ export const initialNewProjectData = (): NewProjectProps => ({
     subsystem: undefined,
     status: ProjectStatus.Draft,
     priority: ProjectPriority.Medium,
+    onRoadmap: true,
     memberEmail: "",
     members: [],
     startDateOpen: false,

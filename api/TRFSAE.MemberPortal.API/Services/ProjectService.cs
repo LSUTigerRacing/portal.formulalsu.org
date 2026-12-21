@@ -27,7 +27,7 @@ public class ProjectService : IProjectService
         var response = await _supabaseClient
             .From<ProjectModel>()
             .Order(p => p.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Select("id,title,deadline,priority,status")
+            .Select("id,title,deadline,priority,status,onRoadmap")
             .Get();
 
         // ponytail: reads every task and member and groups in memory, like OrderService. Fine for a team's
@@ -43,6 +43,7 @@ public class ProjectService : IProjectService
             Deadline = p.Deadline,
             Priority = p.Priority,
             Status = p.Status,
+            OnRoadmap = p.OnRoadmap,
             Progress = Progress(tasks[p.Id ?? 0]),
             Users = members[p.Id ?? 0].ToList()
         });
@@ -70,6 +71,9 @@ public class ProjectService : IProjectService
             });
     }
 
+    public async Task<ProjectModel?> FindAsync(int id) =>
+        await _supabaseClient.From<ProjectModel>().Where(p => p.Id == id).Single();
+
     public async Task<ProjectDetailDto?> GetProjectByIdAsync(int id)
     {
         var project = await _supabaseClient
@@ -87,6 +91,7 @@ public class ProjectService : IProjectService
             .From<ProjectColumnModel>()
             .Where(c => c.ProjectId == id)
             .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Order(c => c.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Get()).Models;
         var tasks = (await _supabaseClient
             .From<ProjectTaskModel>()
@@ -103,6 +108,7 @@ public class ProjectService : IProjectService
             Subsystem = project.Subsystem,
             Priority = project.Priority,
             Status = project.Status,
+            OnRoadmap = project.OnRoadmap,
             StartDate = project.StartDate,
             Deadline = project.Deadline,
             Columns = columns.Select(c => new ColumnResponseDto
@@ -131,6 +137,7 @@ public class ProjectService : IProjectService
             Subsystem = createDto.Subsystem,
             Priority = createDto.Priority ?? ProjectPriority.Medium,
             Status = createDto.Status ?? ProjectStatus.Draft,
+            OnRoadmap = createDto.OnRoadmap ?? true,
             StartDate = createDto.StartDate,
             Deadline = createDto.Deadline,
             CreatedAt = DateTime.UtcNow,
@@ -192,6 +199,10 @@ public class ProjectService : IProjectService
         if (updateDto.Status != null)
         {
             model.Status = updateDto.Status.Value;
+        }
+        if (updateDto.OnRoadmap != null)
+        {
+            model.OnRoadmap = updateDto.OnRoadmap.Value;
         }
         if (updateDto.StartDate != null)
         {
