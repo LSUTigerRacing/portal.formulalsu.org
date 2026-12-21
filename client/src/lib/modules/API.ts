@@ -14,7 +14,7 @@ type CreateOrderBody = Pick<TRAPI.Order, "name" | "subsystem" | "deadline"> &
 type UpdateOrderBody = Partial<Pick<TRAPI.Order, "name" | "subsystem" | "deadline" | "notes" | "status">>;
 
 type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "startDate" | "deadline"> &
-    Partial<Pick<TRAPI.Project, "description" | "priority" | "status">>;
+    Partial<Pick<TRAPI.Project, "description" | "priority" | "status" | "onRoadmap">>;
 
 type ProjectColumnBody = Pick<TRAPI.ProjectColumn, "title" | "color">;
 
@@ -45,7 +45,7 @@ type UpdateUserBody = Partial<
 >;
 
 type FetchProjectsResponse = Array<
-    Pick<TRAPI.Project, "id" | "title" | "priority" | "status" | "deadline"> & {
+    Pick<TRAPI.Project, "id" | "title" | "priority" | "status" | "deadline" | "onRoadmap"> & {
         users: Array<Pick<TRAPI.ProjectUser, "name" | "avatar">>;
         progress: number;
     }

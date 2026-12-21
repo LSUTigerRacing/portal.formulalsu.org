@@ -25,4 +25,8 @@ public class CreateProjectDto
 
     [JsonPropertyName("status")]
     public ProjectStatus? Status { get; set; }
+
+    /// <summary>Whether the project counts toward the season roadmap. Defaults to yes.</summary>
+    [JsonPropertyName("onRoadmap")]
+    public bool? OnRoadmap { get; set; }
 }

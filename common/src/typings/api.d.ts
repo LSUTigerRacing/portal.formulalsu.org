@@ -223,6 +223,10 @@ export namespace TRAPI {
         subsystem: Subsystem;
         priority: ProjectPriority;
         status: ProjectStatus;
+        /**
+         * Whether the project counts toward the season roadmap.
+         */
+        onRoadmap: boolean;
 
         startDate: string;
         deadline: string;

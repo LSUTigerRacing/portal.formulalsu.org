@@ -11,6 +11,7 @@
     import { Alert, AlertTitle } from "$lib/components/ui/alert";
     import { Badge } from "$lib/components/ui/badge";
     import { Button, buttonVariants } from "$lib/components/ui/button";
+    import { Checkbox } from "$lib/components/ui/checkbox";
     import { Calendar } from "$lib/components/ui/calendar";
     import {
         DialogClose,
@@ -74,6 +75,7 @@
             description: data.description,
             subsystem: data.subsystem!,
             priority: data.priority,
+            onRoadmap: data.onRoadmap,
             startDate: data.startDate.toString(),
             deadline: data.dueDate!.toString()
         }).then(async () => {
@@ -152,6 +154,13 @@
                         </Button>
                     {/each}
                 </div>
+            </div>
+        </div>
+        <div class="flex items-start gap-3">
+            <Checkbox id="new-project-roadmap" bind:checked={data.onRoadmap} class="mt-0.5" />
+            <div class="grid gap-1">
+                <Label for="new-project-roadmap">Counts toward the season roadmap</Label>
+                <p class="text-sm text-muted-foreground">Untick for projects that aren't part of building the car.</p>
             </div>
         </div>
     {:else}

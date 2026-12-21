@@ -28,6 +28,9 @@ public class ProjectModel : BaseModel
     [Column("status")]
     public ProjectStatus Status { get; set; } = ProjectStatus.Draft;
 
+    [Column("onRoadmap")]
+    public bool OnRoadmap { get; set; } = true;
+
     [Column("startDate")]
     public DateTime StartDate { get; set; }
 
