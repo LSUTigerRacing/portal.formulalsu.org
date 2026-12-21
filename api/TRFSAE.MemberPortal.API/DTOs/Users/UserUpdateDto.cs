@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore.Query;
 using System.Text.Json.Serialization;
 using TRFSAE.MemberPortal.API.Enums;
 

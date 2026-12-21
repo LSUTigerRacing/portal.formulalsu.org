@@ -5,7 +5,6 @@ using TRFSAE.MemberPortal.API.Enums;
 using System.Text.Json;
 using Supabase;
 using Supabase.Gotrue;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using System.CodeDom;
 
 namespace TRFSAE.MemberPortal.API.Services;

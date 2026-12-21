@@ -22,10 +22,10 @@ var builder = WebApplication.CreateBuilder(args);
     builder.Services.AddScoped<ISeasonService, SeasonService>();
     builder.Services.AddScoped<IAuditService, AuditService>();
     builder.Services.AddScoped<IRolloverService, RolloverService>();
-    // builder.Services.AddScoped<IGoogleSheetsService, GoogleSheetsService>();
 }
 
 // Every table has row-level security on, so any key but the secret one silently reads and changes nothing.
+var supabaseUrl = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
 var supabaseKey = builder.Configuration["SupabaseKey"] ?? throw new InvalidOperationException("Supabase Key is not configured.");
 if (!supabaseKey.StartsWith("sb_secret_")
     && !(supabaseKey.Count(c => c == '.') == 2
@@ -43,9 +43,7 @@ builder.Services.AddSingleton(provider =>
         AutoRefreshToken = false,
     };
 
-    var url = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
-
-    var client = new Client(url, supabaseKey, options);
+    var client = new Client(supabaseUrl, supabaseKey, options);
 
     // Synchronously initialize the client
     client.InitializeAsync().GetAwaiter().GetResult();
@@ -57,7 +55,6 @@ builder.Services.AddSingleton(provider =>
 // The token's signature is checked against Supabase's published keys, which needs asymmetric signing keys
 // (Supabase Dashboard -> Project Settings -> JWT Keys).
 {
-    var supabaseUrl = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
     // ponytail: keys are cached and refetched every 12h; after a key rotation, restart or wait for the refresh.
     var keys = new ConfigurationManager<JsonWebKeySet>(
         $"{supabaseUrl}/auth/v1/.well-known/jwks.json",
@@ -90,7 +87,6 @@ builder.Services.AddSingleton(provider =>
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -122,14 +118,6 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-// using (var scope = app.Services.CreateScope())
-// {
-//     var googleSheetsService = scope.ServiceProvider.GetRequiredService<IGoogleSheetsService>();
-
-//     // Initialize Google Sheets API once
-//     await googleSheetsService.ListenToSupabaseChangesAsync();
-// }
-
 app.Run();
 
 /// <summary>Reads who's calling from their sign-in token. Same rule as the portal's sign-in: a Google sign-in.</summary>

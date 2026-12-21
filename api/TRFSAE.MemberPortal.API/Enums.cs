@@ -1,11 +1,8 @@
 using System.Runtime.Serialization;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
 using JsonStringEnumMemberName = System.Text.Json.Serialization.JsonStringEnumMemberNameAttribute;
 
 namespace TRFSAE.MemberPortal.API.Enums;
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum TRSystem
 {
     Chassis,
@@ -14,7 +11,6 @@ public enum TRSystem
     Business
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum Subsystem
 {
     // Chassis
@@ -46,7 +42,6 @@ public enum Subsystem
     PublicRelations
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum ShirtSize
 {
     [EnumMember(Value = "Extra Small"), JsonStringEnumMemberName("Extra Small")]
@@ -63,7 +58,6 @@ public enum ShirtSize
     XXL
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum Role
 {
     [EnumMember(Value = "Superadmin"), JsonStringEnumMemberName("Superadmin")]
@@ -76,7 +70,6 @@ public enum Role
     Member
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum ProjectPriority
 {
     Low,
@@ -84,7 +77,6 @@ public enum ProjectPriority
     High
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum ProjectStatus
 {
     Draft,
@@ -94,7 +86,6 @@ public enum ProjectStatus
     Completed
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum OrderStatus
 {
     Pending,
@@ -105,7 +96,6 @@ public enum OrderStatus
     Claimed
 }
 
-[JsonConverter(typeof(StringEnumConverter))]
 public enum ProjectTaskPriority
 {
     Backlog,
