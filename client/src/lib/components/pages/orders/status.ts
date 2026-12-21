@@ -1,4 +1,6 @@
-import { OrderStatus } from "@/common/config/enums.ts";
+import type { TRAPI } from "@/common/typings/api.ts";
+
+import { OrderStatus, Subsystem } from "@/common/config/enums.ts";
 
 /**
  * How each order status reads to people. Colours follow racing flags; the label always carries the meaning too.
@@ -23,3 +25,6 @@ export const lifecycle = [
 
 /** An order needs this many approvals; one denial stops it. */
 export const REQUIRED_APPROVALS = 3;
+
+/** Finance is the Finance subsystem: they review orders and move them along. Matches IsFinance in OrderController. */
+export const isFinance = (member: Pick<TRAPI.User, "subsystem">): boolean => member.subsystem === Subsystem.Finance;
