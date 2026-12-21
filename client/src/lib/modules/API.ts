@@ -231,6 +231,18 @@ export class API extends Axios {
         await this.delete<boolean>(`/projects/columns/tasks/delete?id=${id}`);
 
     /**
+     * Fetch the current season (the roadmap's phases, milestones and competition).
+     */
+    fetchSeason = async () => await this.get<TRAPI.Season>("/season/fetch");
+
+    /**
+     * Replace the season's details. Leads and admins only.
+     * @param season The whole season; its `id` picks the row.
+     */
+    updateSeason = async (season: TRAPI.Season) =>
+        await this.patch<boolean, AxiosResponse<boolean>, TRAPI.Season>(`/season/update?id=${season.id}`, season);
+
+    /**
      * Fetch all users.
      */
     fetchUsers = async () => await this.get<TRAPI.User[]>("/users/list");

@@ -1,51 +1,18 @@
+import type { TRAPI } from "@/common/typings/api.ts";
+
 import { ProjectStatus } from "@/common/config/enums.ts";
 
 /**
- * The season's frame: its phases and competition. It changes once a season, so it lives here rather than in
- * the database. Update the dates at the start of each season. What fills the phases is the projects that count
- * toward the roadmap (`project.onRoadmap`), placed by their deadline.
+ * Where the season stands, from the season leads and admins edit on the roadmap page (`/api/season`).
+ * Projects that count toward the roadmap (`project.onRoadmap`) and milestones fall in the phase their date is in.
  */
-export interface Phase {
-    name: string;
-    summary: string;
-    /** ISO dates (YYYY-MM-DD), inclusive. */
-    start: string;
-    end: string;
-}
-
-export const season = {
-    name: "2026–27 season",
-    competition: { name: "FSAE Michigan EV", date: "2027-05-12" },
-    phases: [
-        {
-            name: "Design",
-            summary: "Concepts, CAD, and design reviews for every subsystem.",
-            start: "2026-06-01",
-            end: "2026-09-30"
-        },
-        {
-            name: "Manufacturing",
-            summary: "Order parts, machine, weld, and lay up the car.",
-            start: "2026-10-01",
-            end: "2027-01-31"
-        },
-        {
-            name: "Testing",
-            summary: "Shakedown, tuning, and driver practice.",
-            start: "2027-02-01",
-            end: "2027-04-30"
-        },
-        {
-            name: "Competition",
-            summary: "Static events, dynamic events, and endurance.",
-            start: "2027-05-01",
-            end: "2027-05-16"
-        }
-    ] satisfies Phase[]
-};
+export type Phase = TRAPI.Season["phases"][number];
 
 const DAY = 24 * 60 * 60 * 1000;
-const time = (iso: string): number => new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).getTime();
+/** Local midnight of an ISO date's calendar day. Deadlines are dates saved at midnight UTC, so the time part is dropped. */
+const time = (iso: string): number => new Date(`${iso.slice(0, 10)}T00:00:00`).getTime();
+const within = (iso: string, phase: Phase): boolean =>
+    time(iso) >= time(phase.start) && time(iso) < time(phase.end) + DAY;
 
 export interface PhaseStatus extends Phase {
     /** 0 to 1: how much of the phase's date range has passed. */
@@ -62,7 +29,7 @@ export interface SeasonStatus {
 /**
  * Where the season stands on a given day: which phase is current and how far through it we are.
  */
-export function seasonStatus(now = new Date()): SeasonStatus {
+export function seasonStatus(season: TRAPI.Season, now = new Date()): SeasonStatus {
     const phases = season.phases.map((phase): PhaseStatus => {
         const start = time(phase.start);
         const end = time(phase.end) + DAY;
@@ -77,9 +44,6 @@ export function seasonStatus(now = new Date()): SeasonStatus {
     };
 }
 
-/** A project's deadline as local midnight of its calendar date. Deadlines are dates saved at midnight UTC. */
-const due = (project: { deadline: string }): number => time(project.deadline.slice(0, 10));
-
 interface RoadmapProject {
     title: string;
     deadline: string;
@@ -88,19 +52,29 @@ interface RoadmapProject {
 }
 
 /**
- * The projects that count toward the roadmap, grouped under the phase their deadline falls in. Projects due
- * outside this season's phases are left out, so last season's projects drop off once `season` is updated.
+ * Each phase with the milestones and roadmap projects dated in it. Projects due outside the season's phases are
+ * left out, so last season's drop off once a new season starts.
  */
-export function roadmapPhases<P extends RoadmapProject>(projects: P[]): Array<Phase & { projects: P[] }> {
-    const counted = projects.filter(project => project.onRoadmap).toSorted((a, b) => due(a) - due(b));
+export function roadmapPhases<P extends RoadmapProject>(
+    season: TRAPI.Season,
+    projects: P[]
+): Array<Phase & { milestones: TRAPI.Season["milestones"]; projects: P[] }> {
+    const counted = projects
+        .filter(project => project.onRoadmap)
+        .toSorted((a, b) => time(a.deadline) - time(b.deadline));
     return season.phases.map(phase => ({
         ...phase,
-        projects: counted.filter(project => due(project) >= time(phase.start) && due(project) < time(phase.end) + DAY)
+        milestones: season.milestones.filter(milestone => within(milestone.date, phase)),
+        projects: counted.filter(project => within(project.deadline, phase))
     }));
 }
 
 /** The roadmap project due soonest that isn't completed or past due, if any. */
-export const nextOnRoadmap = <P extends RoadmapProject>(projects: P[], now = new Date()): P | undefined =>
-    roadmapPhases(projects)
+export const nextOnRoadmap = <P extends RoadmapProject>(
+    season: TRAPI.Season,
+    projects: P[],
+    now = new Date()
+): P | undefined =>
+    roadmapPhases(season, projects)
         .flatMap(phase => phase.projects)
-        .find(project => project.status !== ProjectStatus.Completed && due(project) >= now.getTime());
+        .find(project => project.status !== ProjectStatus.Completed && time(project.deadline) >= now.getTime());

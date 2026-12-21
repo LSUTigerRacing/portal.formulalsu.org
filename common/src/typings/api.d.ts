@@ -273,6 +273,23 @@ export namespace TRAPI {
 
     type ProjectUser = Pick<User, "id" | "name" | "email" | "avatar">;
 
+    /**
+     * The current season: the frame of the roadmap. Leads and admins edit it. Dates are ISO (YYYY-MM-DD).
+     */
+    interface Season {
+        id: string;
+        name: string;
+        competition: { name: string; date: string };
+        /**
+         * Phases in date order, e.g. Design, Manufacturing. End dates are inclusive.
+         */
+        phases: Array<{ name: string; summary: string; start: string; end: string }>;
+        /**
+         * Team-wide dated checkpoints, e.g. "Critical design review", in date order.
+         */
+        milestones: Array<{ title: string; date: string; done: boolean }>;
+    }
+
     interface DashboardInfo {
         /**
          * The name of the currently logged-in user.

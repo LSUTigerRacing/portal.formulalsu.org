@@ -1,16 +1,22 @@
 <script lang="ts">
     import { onMount } from "svelte";
 
-    import { season, seasonStatus } from "$lib/config/season";
+    import { seasonStatus } from "$lib/config/season";
     import { formatDate } from "$lib/utils";
+
+    import type { TRAPI } from "@/common/typings/api.ts";
 
     /**
      * The season drawn like a motorsport timing board: each phase is a sector.
      * Finished sectors are purple, the current one fills with gold, upcoming ones are empty track.
      */
-    const { showLink = true, next }: { showLink?: boolean, next?: { title: string, deadline: string } } = $props();
+    const { season, showLink = true, next }: {
+        season: TRAPI.Season
+        showLink?: boolean
+        next?: { title: string, deadline: string }
+    } = $props();
 
-    const status = seasonStatus();
+    const status = $derived(seasonStatus(season));
 
     // Fill the current sector once on load; the reduced-motion rule in index.css skips the animation.
     let filled = $state(false);
