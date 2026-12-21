@@ -290,6 +290,28 @@ export namespace TRAPI {
         milestones: Array<{ title: string; date: string; done: boolean }>;
     }
 
+    /**
+     * What starting a new season would do, shown before a Superadmin confirms it.
+     */
+    interface RolloverPreview {
+        /**
+         * Why it can't run now, or null if it can.
+         */
+        blocked: string | null;
+        /**
+         * Members who graduate this season and will be archived.
+         */
+        graduates: Array<Pick<User, "id" | "name" | "role" | "gradYear">>;
+        /**
+         * How many remaining members get dues and hazing certificate reset.
+         */
+        resetCount: number;
+        /**
+         * The season that will start.
+         */
+        next: Season;
+    }
+
     interface DashboardInfo {
         /**
          * The name of the currently logged-in user.

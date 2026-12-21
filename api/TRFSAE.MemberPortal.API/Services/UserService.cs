@@ -23,6 +23,7 @@ public class UserService : IUserService
     {
         var response = await _supabaseClient
             .From<UserModel>()
+            .Where(u => u.ArchivedAt == null)
             .Order(u => u.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Get();
 

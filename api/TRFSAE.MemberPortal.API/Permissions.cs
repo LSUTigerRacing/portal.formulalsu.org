@@ -60,6 +60,9 @@ public static class Permissions
     /// <summary>Leads and admins edit the season roadmap: its phases, milestones and competition.</summary>
     public static bool CanEditSeason(UserDetailDto me) => IsAdmin(me) || me.Role is Role.SystemLead or Role.SubsystemLead;
 
+    /// <summary>Only Superadmins start a new season: it archives graduates and resets everyone's dues.</summary>
+    public static bool CanRollOver(UserDetailDto me) => me.Role == Role.SuperAdmin;
+
     /// <summary>Admins assign roles up to System Lead and manage everyone below Admin. Superadmins manage anyone.</summary>
     public static bool CanAssignRole(UserDetailDto me, Role role) =>
         me.Role == Role.SuperAdmin || (me.Role == Role.Admin && role is not (Role.Admin or Role.SuperAdmin));

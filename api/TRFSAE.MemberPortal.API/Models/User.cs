@@ -43,6 +43,10 @@ public class UserModel : BaseModel
     [Column("canCreateProjects")]
     public bool CanCreateProjects { get; set; }
 
+    /// <summary>Set when season rollover archives a graduate. Archived members are left out of every member list.</summary>
+    [Column("archivedAt")]
+    public DateTime? ArchivedAt { get; set; }
+
     [Column("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

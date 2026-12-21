@@ -8,11 +8,12 @@
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
     import SeasonSectors from "$lib/components/pages/dashboard/SeasonSectors.svelte";
     import ProjectRow from "$lib/components/pages/projects/dashboard/ProjectRow.svelte";
+    import RolloverDialog from "$lib/components/pages/roadmap/RolloverDialog.svelte";
     import SeasonEditor from "$lib/components/pages/roadmap/SeasonEditor.svelte";
 
     import { nextOnRoadmap, roadmapPhases, seasonStatus } from "$lib/config/season";
     import { api } from "$lib/modules/API";
-    import { canEditSeason } from "$lib/permissions";
+    import { canEditSeason, isSuperadmin } from "$lib/permissions";
     import { saveChange } from "$lib/save.ts";
     import { formatDate } from "$lib/utils";
 
@@ -25,6 +26,19 @@
 
     const editor = $derived(canEditSeason(data.me));
     let editing = $state(false);
+    let rollingOver = $state(false);
+
+    const rollOver = (): Promise<boolean> =>
+        saveChange(
+            data.sample,
+            async () => {
+                await api.rollOverSeason();
+                await invalidateAll();
+            },
+            () => {},
+            "New season started",
+            () => "Adjust its dates and milestones with Edit season."
+        );
 
     const states = $derived(Object.fromEntries(seasonStatus(season).phases.map(phase => [phase.name, phase.state])));
     const phases = $derived(roadmapPhases(season, data.projects));
@@ -51,6 +65,7 @@
 
 <PageHeader title="Roadmap" description="The season's phases, milestones, and the projects due in each, from first sketch to competition." sample={data.sample}>
     {#snippet actions()}
+        {#if isSuperadmin(data.me)}<Button variant="outline" onclick={() => (rollingOver = true)}>Start new season</Button>{/if}
         {#if editor}<Button variant="outline" onclick={() => (editing = true)}>Edit season</Button>{/if}
     {/snippet}
 </PageHeader>
@@ -117,4 +132,8 @@
 
 {#if editor}
     <SeasonEditor {season} open={editing} onClose={() => (editing = false)} onSave={next => save(next, "Season saved")} />
+{/if}
+
+{#if isSuperadmin(data.me)}
+    <RolloverDialog open={rollingOver} current={season} onClose={() => (rollingOver = false)} onConfirm={rollOver} />
 {/if}

@@ -29,6 +29,8 @@ export const Season = pgTable.withRLS("season", t => ({
     competitionDate: t.date().notNull(),
     phases: t.jsonb().$type<SeasonPhase[]>().notNull().default([]),
     milestones: t.jsonb().$type<SeasonMilestone[]>().notNull().default([]),
+    /** How the season ended, saved by rollover: roadmap projects, roster with roles, order totals. Null while current. */
+    archive: t.jsonb(),
 
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow()
