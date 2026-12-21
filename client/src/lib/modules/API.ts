@@ -243,6 +243,16 @@ export class API extends Axios {
         await this.patch<boolean, AxiosResponse<boolean>, TRAPI.Season>(`/season/update?id=${season.id}`, season);
 
     /**
+     * What starting a new season would do. Superadmins only.
+     */
+    fetchRolloverPreview = async () => await this.get<TRAPI.RolloverPreview>("/season/rollover/preview");
+
+    /**
+     * Archive the current season and start the next. Superadmins only, after the season's competition.
+     */
+    rollOverSeason = async () => await this.post<boolean>("/season/rollover");
+
+    /**
      * Fetch all users.
      */
     fetchUsers = async () => await this.get<TRAPI.User[]>("/users/list");

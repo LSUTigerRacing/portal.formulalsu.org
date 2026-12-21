@@ -25,6 +25,10 @@ public class SeasonModel : BaseModel
     [Column("milestones")]
     public List<SeasonMilestoneModel> Milestones { get; set; } = [];
 
+    /// <summary>How the season ended, saved by rollover. Null while it's the current season.</summary>
+    [Column("archive")]
+    public System.Text.Json.JsonElement? Archive { get; set; }
+
     [Column("updatedAt")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

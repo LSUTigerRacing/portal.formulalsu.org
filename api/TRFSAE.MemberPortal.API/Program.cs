@@ -21,6 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
     builder.Services.AddScoped<IOrderService, OrderService>();
     builder.Services.AddScoped<ISeasonService, SeasonService>();
     builder.Services.AddScoped<IAuditService, AuditService>();
+    builder.Services.AddScoped<IRolloverService, RolloverService>();
     // builder.Services.AddScoped<IGoogleSheetsService, GoogleSheetsService>();
 }
 

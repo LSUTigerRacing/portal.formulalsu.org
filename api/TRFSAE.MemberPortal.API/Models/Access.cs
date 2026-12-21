@@ -11,6 +11,8 @@ namespace TRFSAE.MemberPortal.API.Models;
 public class AccessModel : BaseModel
 {
     public const string Portal = "portal";
+    /// <summary>Alumni keep this one when rollover archives them (if the wiki is ever registered as an app).</summary>
+    public const string Wiki = "wiki";
 
     /// <summary>Lowercase (a database check enforces it).</summary>
     [PrimaryKey("email", true)]

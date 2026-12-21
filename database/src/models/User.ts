@@ -25,6 +25,11 @@ export const User = pgTable.withRLS("user", t => ({
      * Lets a Member create projects. Leads and admins can by role; admins grant this to senior members.
      */
     canCreateProjects: t.boolean().notNull().default(false),
+    /**
+     * Set when season rollover archives a graduate. Archived members keep their record and the role they held,
+     * but leave the roster and lose team-app access (except the wiki).
+     */
+    archivedAt: t.timestamp({ withTimezone: true }),
 
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow()

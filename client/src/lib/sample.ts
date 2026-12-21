@@ -434,3 +434,23 @@ export const sampleSeason: TRAPI.Season = {
         { title: "Tech inspection dry run", date: "2027-04-20", done: false }
     ]
 };
+
+/** What rollover would do with the sample roster: the class of 2027 graduates after May 2027's competition. */
+export const sampleRolloverPreview: TRAPI.RolloverPreview = {
+    blocked: null,
+    graduates: sampleUsers
+        .filter(u => u.gradYear <= 2027)
+        .map(({ id, name, role, gradYear }) => ({ id, name, role, gradYear })),
+    resetCount: sampleUsers.filter(u => u.gradYear > 2027).length,
+    next: {
+        id: "season-2",
+        name: "2027–28 season",
+        competition: { name: "FSAE Michigan EV", date: "2028-05-12" },
+        phases: sampleSeason.phases.map(p => ({
+            ...p,
+            start: `${Number(p.start.slice(0, 4)) + 1}${p.start.slice(4)}`,
+            end: `${Number(p.end.slice(0, 4)) + 1}${p.end.slice(4)}`
+        })),
+        milestones: []
+    }
+};
