@@ -4,7 +4,7 @@ import { roles, shirtSizes, subsystems, systems } from "./_enums.ts";
 
 import { Role } from "@/common/config/enums.ts";
 
-export const User = pgTable("user", t => ({
+export const User = pgTable.withRLS("user", t => ({
     id: t.uuid().primaryKey().defaultRandom(),
     name: t.text().notNull(),
     email: t.text().unique().notNull(),

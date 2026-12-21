@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["**/build", "**/node_modules", "**/*.md"],
+  "ignorePatterns": ["**/build", "**/drizzle", "**/node_modules", "**/*.md"],
   "overrides": [
     {
       "files": ["**/*.json", "**/*.yml"],
