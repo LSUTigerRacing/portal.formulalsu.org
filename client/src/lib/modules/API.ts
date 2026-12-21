@@ -82,11 +82,6 @@ export class API extends Axios {
     }
 
     /**
-     * Fetch dashboard data.
-     */
-    fetchDashboardInfo = async () => await this.get<TRAPI.DashboardInfo>("/dashboard");
-
-    /**
      * Fetch all orders.
      */
     fetchOrders = async () => await this.get<Array<Omit<TRAPI.Order, "items" | "notes">>>("/orders/list");

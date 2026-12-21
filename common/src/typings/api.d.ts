@@ -311,30 +311,4 @@ export namespace TRAPI {
          */
         next: Season;
     }
-
-    interface DashboardInfo {
-        /**
-         * The name of the currently logged-in user.
-         */
-        name: User["name"];
-        /**
-         * The avatar of the currently logged-in user.
-         * @todo Ignore this for now. This will be implemented in the future.
-         */
-        avatar: User["avatar"];
-        /**
-         * A sample of the user's currently assigned tasks.
-         */
-        tasks: Array<Pick<ProjectTask, "title" | "deadline">>;
-        /**
-         * Recent announcements.
-         * @todo Ignore this for now. This will be implemented in the future.
-         */
-        announcements: Array<Record<"content" | "timestamp", string>>;
-        /**
-         * Recent events.
-         * @todo Ignore this for now. This will be implemented in the future.
-         */
-        events: Array<Record<"title" | "timestamp", string>>;
-    }
 }
