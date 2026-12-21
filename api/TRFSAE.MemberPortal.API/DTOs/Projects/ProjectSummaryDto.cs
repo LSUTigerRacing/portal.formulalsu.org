@@ -19,4 +19,11 @@ public class ProjectSummaryDto
 
     [JsonPropertyName("deadline")]
     public DateTime Deadline { get; set; }
+
+    /// <summary>Completed tasks over all tasks, as a whole percentage (0-100). 0 when there are no tasks.</summary>
+    [JsonPropertyName("progress")]
+    public int Progress { get; set; }
+
+    [JsonPropertyName("users")]
+    public List<ProjectUserDto> Users { get; set; } = [];
 }

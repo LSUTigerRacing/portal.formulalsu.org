@@ -19,6 +19,7 @@ public class ProjectColumnService : IProjectColumnService
         var response = await _supabaseClient
             .From<ProjectColumnModel>()
             .Where(p => p.ProjectId == projectId)
+            .Order(p => p.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Select("*")
             .Get();
 
@@ -66,7 +67,11 @@ public class ProjectColumnService : IProjectColumnService
             Id = columnId,
             ProjectId = projectId,
             Title = createDto.Title,
-            Color = createDto.Color
+            Color = createDto.Color,
+            // New columns go on the right.
+            Position = await _supabaseClient.From<ProjectColumnModel>()
+                .Where(c => c.ProjectId == projectId)
+                .Count(Supabase.Postgrest.Constants.CountType.Exact)
         };
 
         await _supabaseClient.From<ProjectColumnModel>().Insert(newColumn);

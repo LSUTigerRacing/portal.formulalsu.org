@@ -21,20 +21,7 @@ public class TaskService : ITaskService
         .Where(x => x.ColumnId == columnId)
         .Get();
 
-        return response.Models.Select(task => new TaskDetailDto
-        {
-            Id = task.Id,
-            ProjectId = task.ProjectId,
-            ColumnId = task.ColumnId,
-            AuthorId = task.AuthorId,
-            Title = task.Title,
-            Description = task.Description,
-            Priority = task.Priority,
-            Completed = task.Completed,
-            Deadline = task.Deadline,
-            CreatedAt = task.CreatedAt,
-            UpdatedAt = task.UpdatedAt
-        }).ToList();
+        return response.Models.Select(ToDto).ToList();
     }
 
     public async Task<TaskDetailDto?> GetTasksByIdAsync(Guid id)
@@ -50,23 +37,23 @@ public class TaskService : ITaskService
             return null;
         }
 
-        var taskDetail = new TaskDetailDto
-        {
-            Id = response.Id,
-            ProjectId = response.ProjectId,
-            ColumnId = response.ColumnId,
-            AuthorId = response.AuthorId,
-            Title = response.Title,
-            Description = response.Description,
-            Priority = response.Priority,
-            Completed = response.Completed,
-            Deadline = response.Deadline,
-            CreatedAt = response.CreatedAt,
-            UpdatedAt = response.UpdatedAt
-        };
-
-        return taskDetail;
+        return ToDto(response);
     }
+
+    public static TaskDetailDto ToDto(ProjectTaskModel task) => new()
+    {
+        Id = task.Id,
+        ProjectId = task.ProjectId,
+        ColumnId = task.ColumnId,
+        AuthorId = task.AuthorId,
+        Title = task.Title,
+        Description = task.Description,
+        Priority = task.Priority,
+        Completed = task.Completed,
+        Deadline = task.Deadline,
+        CreatedAt = task.CreatedAt,
+        UpdatedAt = task.UpdatedAt
+    };
 
     public async Task CreateTaskAsync(int projectId, Guid columnId, CreateTaskDto createDto, Guid authorId)
     {
