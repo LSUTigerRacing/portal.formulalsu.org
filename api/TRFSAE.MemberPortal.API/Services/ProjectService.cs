@@ -14,25 +14,60 @@ public class ProjectService : IProjectService
         _supabaseClient = supabaseClient;
     }
 
+    /// <summary>The board every new project starts with, left to right. Colours match the client's sample board.</summary>
+    private static readonly (string Title, int Color)[] DefaultColumns =
+    [
+        ("To do", 0x8b8494),
+        ("In progress", 0xc99a06),
+        ("Done", 0x2e8b57),
+    ];
+
     public async Task<IEnumerable<ProjectSummaryDto>> GetAllProjectsAsync()
     {
-        var query = _supabaseClient.From<ProjectModel>();
-
-        var response = await query
+        var response = await _supabaseClient
+            .From<ProjectModel>()
             .Order(p => p.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Select("id,title,deadline,priority,status")
             .Get();
 
-        var projectSummaries = response.Models.Select(p => new ProjectSummaryDto
+        // ponytail: reads every task and member and groups in memory, like OrderService. Fine for a team's
+        // few dozen projects; move to a SQL view if it gets slow.
+        var tasks = (await _supabaseClient.From<ProjectTaskModel>().Select("projectId,completed").Get()).Models
+            .ToLookup(t => t.ProjectId);
+        var members = await LoadMembersAsync();
+
+        return response.Models.Select(p => new ProjectSummaryDto
         {
             Id = p.Id ?? 0,
             Title = p.Title,
             Deadline = p.Deadline,
             Priority = p.Priority,
-            Status = p.Status
+            Status = p.Status,
+            Progress = Progress(tasks[p.Id ?? 0]),
+            Users = members[p.Id ?? 0].ToList()
         });
+    }
 
-        return projectSummaries;
+    /// <summary>Completed tasks over all tasks, as a whole percentage. 0 for a project with no tasks.</summary>
+    public static int Progress(IEnumerable<ProjectTaskModel> tasks)
+    {
+        var all = tasks.ToList();
+        return all.Count == 0 ? 0 : (int)Math.Round(100.0 * all.Count(t => t.Completed) / all.Count);
+    }
+
+    /// <summary>Each project's members (from project_user), by project ID.</summary>
+    private async Task<ILookup<int, ProjectUserDto>> LoadMembersAsync()
+    {
+        var links = (await _supabaseClient.From<ProjectUserModel>().Get()).Models;
+        var users = (await _supabaseClient.From<UserModel>().Get()).Models.ToDictionary(u => u.Id);
+        return links
+            .Where(l => users.ContainsKey(l.UserId))
+            .ToLookup(l => l.ProjectId, l => new ProjectUserDto
+            {
+                Id = l.UserId,
+                Name = users[l.UserId].Name,
+                Email = users[l.UserId].Email
+            });
     }
 
     public async Task<ProjectDetailDto?> GetProjectByIdAsync(int id)
@@ -48,6 +83,17 @@ public class ProjectService : IProjectService
             return null;
         }
 
+        var columns = (await _supabaseClient
+            .From<ProjectColumnModel>()
+            .Where(c => c.ProjectId == id)
+            .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Get()).Models;
+        var tasks = (await _supabaseClient
+            .From<ProjectTaskModel>()
+            .Where(t => t.ProjectId == id)
+            .Order(t => t.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Get()).Models.ToLookup(t => t.ColumnId);
+
         var projectDetail = new ProjectDetailDto
         {
             Id = project.Id ?? 0,
@@ -59,6 +105,15 @@ public class ProjectService : IProjectService
             Status = project.Status,
             StartDate = project.StartDate,
             Deadline = project.Deadline,
+            Columns = columns.Select(c => new ColumnResponseDto
+            {
+                Id = c.Id,
+                ProjectId = id,
+                Title = c.Title,
+                Color = c.Color,
+                Tasks = tasks[c.Id].Select(TaskService.ToDto).ToList()
+            }).ToList(),
+            Users = (await LoadMembersAsync())[id].ToList(),
             CreatedAt = project.CreatedAt,
             UpdatedAt = project.UpdatedAt
         };
@@ -82,7 +137,28 @@ public class ProjectService : IProjectService
             UpdatedAt = DateTime.UtcNow
         };
 
-        await _supabaseClient.From<ProjectModel>().Insert(newProject);
+        var projectId = (await _supabaseClient.From<ProjectModel>().Insert(newProject)).Model!.Id!.Value;
+
+        try
+        {
+            // A board with no columns has nowhere to put tasks, so every project starts with the default board.
+            await _supabaseClient.From<ProjectColumnModel>().Insert(DefaultColumns.Select((column, i) => new ProjectColumnModel
+            {
+                Id = Guid.NewGuid(),
+                ProjectId = projectId,
+                Title = column.Title,
+                Color = column.Color,
+                Position = i
+            }).ToList());
+            // Whoever creates a project is on it.
+            await _supabaseClient.From<ProjectUserModel>().Insert(new ProjectUserModel { ProjectId = projectId, UserId = authorId });
+        }
+        catch
+        {
+            // Don't leave a half-made project behind; its columns cascade with it.
+            await _supabaseClient.From<ProjectModel>().Where(p => p.Id == projectId).Delete();
+            throw;
+        }
     }
 
     public async Task<bool> UpdateProjectAsync(int id, UpdateProjectDto updateDto)

@@ -20,4 +20,8 @@ public class ProjectColumnModel : BaseModel
     [Column("color")]
     public int Color { get; set; }
 
+    /// <summary>Left-to-right order on the board.</summary>
+    [Column("position")]
+    public int Position { get; set; }
+
 }

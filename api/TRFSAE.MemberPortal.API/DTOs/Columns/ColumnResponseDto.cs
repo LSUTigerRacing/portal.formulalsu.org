@@ -17,4 +17,8 @@ public class ColumnResponseDto
 
     [JsonPropertyName("color")]
     public int Color { get; set; }
+
+    /// <summary>Only filled in when the column comes with its project (projects/fetch).</summary>
+    [JsonPropertyName("tasks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<TaskDetailDto>? Tasks { get; set; }
 }

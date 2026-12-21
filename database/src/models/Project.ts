@@ -39,7 +39,9 @@ export const ProjectColumn = pgTable.withRLS(
             .notNull()
             .references(() => Project.id, { onDelete: "cascade" }),
         title: t.text().notNull().default("Untitled"),
-        color: t.integer().notNull().default(0)
+        color: t.integer().notNull().default(0),
+        /** Left-to-right order on the board. The last column is "done": marking a task done moves it there. */
+        position: t.integer().notNull().default(0)
     }),
     t => [index().on(t.projectId)]
 );

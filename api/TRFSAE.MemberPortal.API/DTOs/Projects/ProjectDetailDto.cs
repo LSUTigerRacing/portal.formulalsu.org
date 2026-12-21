@@ -32,6 +32,13 @@ public class ProjectDetailDto
     [JsonPropertyName("deadline")]
     public DateTime Deadline { get; set; }
 
+    /// <summary>The board, left to right, each column with its tasks.</summary>
+    [JsonPropertyName("columns")]
+    public List<ColumnResponseDto> Columns { get; set; } = [];
+
+    [JsonPropertyName("users")]
+    public List<ProjectUserDto> Users { get; set; } = [];
+
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
