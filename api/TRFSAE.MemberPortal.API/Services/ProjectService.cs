@@ -91,6 +91,7 @@ public class ProjectService : IProjectService
             .From<ProjectColumnModel>()
             .Where(c => c.ProjectId == id)
             .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Order(c => c.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Get()).Models;
         var tasks = (await _supabaseClient
             .From<ProjectTaskModel>()

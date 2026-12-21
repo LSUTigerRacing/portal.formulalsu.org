@@ -50,9 +50,9 @@ export const actions = {
         }
 
         const db = adminClient();
-        // The API keeps at least one Superadmin; this keeps that Superadmin able to sign in.
-        if (app === "portal" && !level && email === editor) {
-            return fail(400, { message: "You can't remove your own portal access." });
+        // The API keeps at least one Superadmin; refusing to cut off any Superadmin here keeps them able to sign in.
+        if (app === "portal" && !level && (await isSuperadmin(email))) {
+            return fail(400, { message: "That person is a Superadmin. Change their role on Members first." });
         }
 
         const { error: failed } = level

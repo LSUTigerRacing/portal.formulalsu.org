@@ -75,12 +75,16 @@ public class TaskService : ITaskService
         await _supabaseClient.From<ProjectTaskModel>().Insert(newTask);
     }
 
-    /// <summary>Whether the column is the board's last one (by position), which counts as "done".</summary>
+    /// <summary>
+    /// Whether the column is the board's last one, which counts as "done". Same order as the board: position, then id,
+    /// since columns from before the position migration all have position 0.
+    /// </summary>
     private async Task<bool> IsDoneColumnAsync(int projectId, Guid columnId)
     {
         var last = await _supabaseClient.From<ProjectColumnModel>()
             .Where(c => c.ProjectId == projectId)
             .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Descending)
+            .Order(c => c.Id, Supabase.Postgrest.Constants.Ordering.Descending)
             .Limit(1)
             .Single();
         return last?.Id == columnId;

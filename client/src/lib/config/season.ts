@@ -77,6 +77,9 @@ export function seasonStatus(now = new Date()): SeasonStatus {
     };
 }
 
+/** A project's deadline as local midnight of its calendar date. Deadlines are dates saved at midnight UTC. */
+const due = (project: { deadline: string }): number => time(project.deadline.slice(0, 10));
+
 interface RoadmapProject {
     title: string;
     deadline: string;
@@ -89,14 +92,10 @@ interface RoadmapProject {
  * outside this season's phases are left out, so last season's projects drop off once `season` is updated.
  */
 export function roadmapPhases<P extends RoadmapProject>(projects: P[]): Array<Phase & { projects: P[] }> {
-    const counted = projects
-        .filter(project => project.onRoadmap)
-        .toSorted((a, b) => time(a.deadline) - time(b.deadline));
+    const counted = projects.filter(project => project.onRoadmap).toSorted((a, b) => due(a) - due(b));
     return season.phases.map(phase => ({
         ...phase,
-        projects: counted.filter(
-            project => time(project.deadline) >= time(phase.start) && time(project.deadline) < time(phase.end) + DAY
-        )
+        projects: counted.filter(project => due(project) >= time(phase.start) && due(project) < time(phase.end) + DAY)
     }));
 }
 
@@ -104,4 +103,4 @@ export function roadmapPhases<P extends RoadmapProject>(projects: P[]): Array<Ph
 export const nextOnRoadmap = <P extends RoadmapProject>(projects: P[], now = new Date()): P | undefined =>
     roadmapPhases(projects)
         .flatMap(phase => phase.projects)
-        .find(project => project.status !== ProjectStatus.Completed && time(project.deadline) >= now.getTime());
+        .find(project => project.status !== ProjectStatus.Completed && due(project) >= now.getTime());

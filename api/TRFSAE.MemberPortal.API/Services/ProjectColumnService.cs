@@ -20,6 +20,7 @@ public class ProjectColumnService : IProjectColumnService
             .From<ProjectColumnModel>()
             .Where(p => p.ProjectId == projectId)
             .Order(p => p.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Order(p => p.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Select("*")
             .Get();
 
