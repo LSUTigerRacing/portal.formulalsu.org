@@ -1,21 +1,16 @@
-/**
- * The season roadmap. It changes about once a season, so it lives here rather than in the database.
- * Update the dates and milestones at the start of each season.
- */
-export interface Milestone {
-    title: string;
-    /** ISO date (YYYY-MM-DD). */
-    date: string;
-    done: boolean;
-}
+import { ProjectStatus } from "@/common/config/enums.ts";
 
+/**
+ * The season's frame: its phases and competition. It changes once a season, so it lives here rather than in
+ * the database. Update the dates at the start of each season. What fills the phases is the projects that count
+ * toward the roadmap (`project.onRoadmap`), placed by their deadline.
+ */
 export interface Phase {
     name: string;
     summary: string;
     /** ISO dates (YYYY-MM-DD), inclusive. */
     start: string;
     end: string;
-    milestones: Milestone[];
 }
 
 export const season = {
@@ -26,46 +21,31 @@ export const season = {
             name: "Design",
             summary: "Concepts, CAD, and design reviews for every subsystem.",
             start: "2026-06-01",
-            end: "2026-09-30",
-            milestones: [
-                { title: "Concept freeze", date: "2026-07-15", done: true },
-                { title: "Preliminary design review", date: "2026-08-20", done: true },
-                { title: "Critical design review", date: "2026-09-25", done: true }
-            ]
+            end: "2026-09-30"
         },
         {
             name: "Manufacturing",
             summary: "Order parts, machine, weld, and lay up the car.",
             start: "2026-10-01",
-            end: "2027-01-31",
-            milestones: [
-                { title: "Frame welded", date: "2026-11-15", done: true },
-                { title: "Accumulator built", date: "2026-12-20", done: false },
-                { title: "Rolling chassis", date: "2027-01-25", done: false }
-            ]
+            end: "2027-01-31"
         },
         {
             name: "Testing",
             summary: "Shakedown, tuning, and driver practice.",
             start: "2027-02-01",
-            end: "2027-04-30",
-            milestones: [
-                { title: "First drive", date: "2027-02-10", done: false },
-                { title: "Endurance simulation", date: "2027-03-28", done: false },
-                { title: "Tech inspection dry run", date: "2027-04-20", done: false }
-            ]
+            end: "2027-04-30"
         },
         {
             name: "Competition",
             summary: "Static events, dynamic events, and endurance.",
             start: "2027-05-01",
-            end: "2027-05-16",
-            milestones: [{ title: "FSAE Michigan EV", date: "2027-05-12", done: false }]
+            end: "2027-05-16"
         }
     ] satisfies Phase[]
 };
 
 const DAY = 24 * 60 * 60 * 1000;
+const time = (iso: string): number => new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).getTime();
 
 export interface PhaseStatus extends Phase {
     /** 0 to 1: how much of the phase's date range has passed. */
@@ -83,7 +63,6 @@ export interface SeasonStatus {
  * Where the season stands on a given day: which phase is current and how far through it we are.
  */
 export function seasonStatus(now = new Date()): SeasonStatus {
-    const time = (iso: string): number => new Date(`${iso}T00:00:00`).getTime();
     const phases = season.phases.map((phase): PhaseStatus => {
         const start = time(phase.start);
         const end = time(phase.end) + DAY;
@@ -97,3 +76,32 @@ export function seasonStatus(now = new Date()): SeasonStatus {
         daysToCompetition: Math.max(0, Math.ceil((time(season.competition.date) - now.getTime()) / DAY))
     };
 }
+
+interface RoadmapProject {
+    title: string;
+    deadline: string;
+    status: ProjectStatus;
+    onRoadmap: boolean;
+}
+
+/**
+ * The projects that count toward the roadmap, grouped under the phase their deadline falls in. Projects due
+ * outside this season's phases are left out, so last season's projects drop off once `season` is updated.
+ */
+export function roadmapPhases<P extends RoadmapProject>(projects: P[]): Array<Phase & { projects: P[] }> {
+    const counted = projects
+        .filter(project => project.onRoadmap)
+        .toSorted((a, b) => time(a.deadline) - time(b.deadline));
+    return season.phases.map(phase => ({
+        ...phase,
+        projects: counted.filter(
+            project => time(project.deadline) >= time(phase.start) && time(project.deadline) < time(phase.end) + DAY
+        )
+    }));
+}
+
+/** The roadmap project due soonest that isn't completed or past due, if any. */
+export const nextOnRoadmap = <P extends RoadmapProject>(projects: P[], now = new Date()): P | undefined =>
+    roadmapPhases(projects)
+        .flatMap(phase => phase.projects)
+        .find(project => project.status !== ProjectStatus.Completed && time(project.deadline) >= now.getTime());
