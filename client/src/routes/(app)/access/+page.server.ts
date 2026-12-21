@@ -55,12 +55,23 @@ export const actions = {
             return fail(400, { message: "That person is a Superadmin. Change their role on Members first." });
         }
 
+        const { data: was } = await db.from("access").select("level").eq("email", email).eq("app", app).maybeSingle();
         const { error: failed } = level
             ? await db
                   .from("access")
                   .upsert({ email, app, level, granted_by: editor, granted_at: new Date().toISOString() })
             : await db.from("access").delete().eq("email", email).eq("app", app);
         if (failed) return fail(500, { message: "That change didn't save. Try again." });
+
+        // Same audit log the API writes (`AuditService`). If this insert fails the change still stands.
+        const { error: unlogged } = await db.from("audit_log").insert({
+            actor: editor,
+            action: "access.set",
+            target: `access:${email}/${app}`,
+            before: was ? { level: was.level } : null,
+            after: level ? { level } : null
+        });
+        if (unlogged) console.error("Couldn't record access.set", unlogged);
         return { message: `Saved. ${email} sees the change the next time they sign in, or within an hour.` };
     }
 } satisfies Actions;

@@ -11,11 +11,13 @@ public class OrderController : ControllerBase
 {
     private readonly IOrderService _orderService;
     private readonly IUserService _userService;
+    private readonly IAuditService _audit;
 
-    public OrderController(IOrderService orderService, IUserService userService)
+    public OrderController(IOrderService orderService, IUserService userService, IAuditService audit)
     {
         _orderService = orderService;
         _userService = userService;
+        _audit = audit;
     }
 
     [HttpGet("list")]
@@ -61,7 +63,10 @@ public class OrderController : ControllerBase
         // ponytail: other fields (name, notes, deadline) stay open to whoever can see the order, at any
         // status; tighten to "requester, while in review" when there's an edit form.
 
-        return await _orderService.UpdateOrderAsync(id, dto) ? Ok() : NotFound();
+        if (!await _orderService.UpdateOrderAsync(id, dto)) return NotFound();
+        if (dto.Status is { } status)
+            await _audit.RecordAsync(User, "order.status", $"order:{id}", new { status = order.Status }, new { status });
+        return Ok();
     }
 
     [HttpPost("review")]
@@ -73,8 +78,13 @@ public class OrderController : ControllerBase
         // A finance member's own order needs the other finance members' approvals.
         if (order.RequesterId == me.Id) return StatusCode(StatusCodes.Status403Forbidden, "You can't review your own order.");
 
-        return await _orderService.CreateOrderReviewAsync(id, me.Id, value)
-            ? Ok()
-            : Conflict("This order isn't in review, or you've already reviewed it.");
+        if (!await _orderService.CreateOrderReviewAsync(id, me.Id, value))
+            return Conflict("This order isn't in review, or you've already reviewed it.");
+
+        // A review can settle the order (Approved or Denied), so record the status it left behind too.
+        var after = await _orderService.FindAsync(id);
+        await _audit.RecordAsync(User, "order.review", $"order:{id}",
+            new { status = order.Status }, new { approved = value, status = after?.Status });
+        return Ok();
     }
 }

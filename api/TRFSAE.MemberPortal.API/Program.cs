@@ -20,6 +20,7 @@ var builder = WebApplication.CreateBuilder(args);
     builder.Services.AddScoped<ITaskService, TaskService>();
     builder.Services.AddScoped<IOrderService, OrderService>();
     builder.Services.AddScoped<ISeasonService, SeasonService>();
+    builder.Services.AddScoped<IAuditService, AuditService>();
     // builder.Services.AddScoped<IGoogleSheetsService, GoogleSheetsService>();
 }
 
