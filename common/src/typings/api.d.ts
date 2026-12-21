@@ -77,6 +77,10 @@ export namespace TRAPI {
          */
         feeStatus: boolean;
         /**
+         * Lets a Member create projects. Leads and admins can by role.
+         */
+        canCreateProjects: boolean;
+        /**
          * Timestamp at which the user was created.
          */
         createdAt: string;

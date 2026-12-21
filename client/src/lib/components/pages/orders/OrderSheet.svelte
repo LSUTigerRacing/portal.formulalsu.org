@@ -22,7 +22,9 @@
 
     import OrderStatusBadge from "./OrderStatusBadge.svelte";
     import ReviewMeter from "./ReviewMeter.svelte";
-    import { isFinance, lifecycle, orderStatus } from "./status.ts";
+    import { isFinance } from "$lib/permissions";
+
+    import { lifecycle, orderStatus } from "./status.ts";
 
     import { OrderStatus } from "@/common/config/enums.ts";
 

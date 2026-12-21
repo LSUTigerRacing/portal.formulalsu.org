@@ -57,6 +57,7 @@ function user(
         shirtSize: ShirtSize.M,
         hazingStatus: true,
         feeStatus: true,
+        canCreateProjects: false,
         createdAt: stamp,
         updatedAt: stamp,
         ...extra
@@ -65,7 +66,7 @@ function user(
 
 export const sampleUsers: TRAPI.User[] = [
     user("1", "Avery Thibodeaux", System.Powertrain, Subsystem.Battery, 2027, {
-        role: Role.SubsystemLead,
+        role: Role.Superadmin,
         feeStatus: false
     }),
     user("2", "Marcus Landry", System.Chassis, Subsystem.Suspension, 2028),

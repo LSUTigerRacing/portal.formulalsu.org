@@ -1,4 +1,4 @@
-import { adminClient, isPortalAdmin } from "$lib/server/supabase";
+import { adminClient, isSuperadmin } from "$lib/server/supabase";
 import { error, fail } from "@sveltejs/kit";
 
 import type { TeamApp } from "../+layout.server.ts";
@@ -10,8 +10,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Every load and action re-checks the person asking. Hiding the page from the sidebar isn't enough. */
 async function requireAdmin(locals: App.Locals): Promise<string> {
     if (!locals.supabase) error(503, "Sign-in isn't configured, so access can't be managed here.");
-    if (!locals.member || !(await isPortalAdmin(locals.member.email))) {
-        error(403, "Only portal admins can manage access.");
+    if (!locals.member || !(await isSuperadmin(locals.member.email))) {
+        error(403, "Only Superadmins can manage app access.");
     }
     return locals.member.email;
 }
@@ -50,14 +50,9 @@ export const actions = {
         }
 
         const db = adminClient();
-        if (app === "portal" && level !== "admin") {
-            // ponytail: check-then-write, so two admins demoting each other at the same instant could both succeed.
-            const { data: admins } = await db.from("access").select("email").eq("app", "portal").eq("level", "admin");
-            if (admins?.length === 1 && admins[0]!.email === email) {
-                return fail(400, {
-                    message: "There has to be at least one portal admin. Make someone else an admin first."
-                });
-            }
+        // The API keeps at least one Superadmin; this keeps that Superadmin able to sign in.
+        if (app === "portal" && !level && email === editor) {
+            return fail(400, { message: "You can't remove your own portal access." });
         }
 
         const { error: failed } = level

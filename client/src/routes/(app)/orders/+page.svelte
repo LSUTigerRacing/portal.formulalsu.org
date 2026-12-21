@@ -13,7 +13,8 @@
     import OrderSheet from "$lib/components/pages/orders/OrderSheet.svelte";
     import OrderStatusBadge from "$lib/components/pages/orders/OrderStatusBadge.svelte";
     import ReviewMeter from "$lib/components/pages/orders/ReviewMeter.svelte";
-    import { REQUIRED_APPROVALS, isFinance } from "$lib/components/pages/orders/status";
+    import { REQUIRED_APPROVALS } from "$lib/components/pages/orders/status";
+    import { isFinance, seesOthersOrders } from "$lib/permissions";
 
     import { api } from "$lib/modules/API";
     import { saveChange, type SaveArgs } from "$lib/save.ts";
@@ -125,7 +126,7 @@
 
 <PageHeader
     title="Orders"
-    description={isFinance(data.me) || data.isAdmin
+    description={seesOthersOrders(data.me)
         ? "Request parts, review requests, and track them until they arrive."
         : "Request parts and track your requests until they arrive."}
     sample={data.sample}

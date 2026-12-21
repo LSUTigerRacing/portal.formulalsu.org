@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "canCreateProjects" boolean DEFAULT false NOT NULL;

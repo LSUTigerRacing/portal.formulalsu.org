@@ -21,6 +21,10 @@ export const User = pgTable.withRLS("user", t => ({
     hazingStatus: t.boolean().notNull().default(false),
     feeStatus: t.boolean().notNull().default(false),
     gradYear: t.integer().notNull(),
+    /**
+     * Lets a Member create projects. Leads and admins can by role; admins grant this to senior members.
+     */
+    canCreateProjects: t.boolean().notNull().default(false),
 
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow()

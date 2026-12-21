@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
-using TRFSAE.MemberPortal.API.Services;
 using TRFSAE.MemberPortal.API.Enums;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
@@ -21,15 +20,16 @@ public class ProjectColumnController : ControllerBase
     }
 
     /// <summary>
-    /// Columns are the project's structure, so they follow the project's rule: creator or portal admin.
+    /// Columns are the project's structure, so they follow the project's rule (Permissions.CanManageProject).
     /// Null if the caller may change them; otherwise the response to send.
     /// </summary>
     private async Task<IActionResult?> ManageCheckAsync(int projectId)
     {
         if (await _projectService.FindAsync(projectId) is not { } project) return NotFound();
-        return ProjectService.CanManage(project, await PortalAccess.MemberIdAsync(User, _userService), PortalAccess.IsAdmin(User))
+        return await PortalAccess.MemberAsync(User, _userService) is { } me
+            && Permissions.CanManageProject(me, project.AuthorId, project.Subsystem)
             ? null
-            : StatusCode(StatusCodes.Status403Forbidden, "Only the project's creator or a portal admin can change its columns.");
+            : StatusCode(StatusCodes.Status403Forbidden, "Only the project's creator, its area's leads, or an admin can change its columns.");
     }
 
     [HttpGet("list")]

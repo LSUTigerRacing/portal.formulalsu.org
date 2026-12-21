@@ -1,5 +1,6 @@
 using Supabase;
 using Scalar.AspNetCore;
+using TRFSAE.MemberPortal.API;
 using TRFSAE.MemberPortal.API.Interfaces;
 using TRFSAE.MemberPortal.API.Services;
 using dotenv.net;
@@ -14,7 +15,6 @@ DotEnv.Load();
 var builder = WebApplication.CreateBuilder(args);
 {
     builder.Services.AddScoped<IUserService, UserService>();
-    builder.Services.AddScoped<IRoleService, RoleService>();
     builder.Services.AddScoped<IProjectService, ProjectService>();
     builder.Services.AddScoped<IProjectColumnService, ProjectColumnService>();
     builder.Services.AddScoped<ITaskService, TaskService>();
@@ -77,10 +77,12 @@ builder.Services.AddSingleton(provider =>
             .RequireAuthenticatedUser()
             .RequireAssertion(ctx => PortalAccess.Level(ctx.User) is not null)
             .Build())
-        // Managing members (adding, removing, roles, dues) is for portal admins only.
+        // Managing members (adding, removing, roles, dues) is for portal admins: the Admin and Superadmin roles.
         .AddPolicy(PortalAccess.AdminPolicy, policy => policy
             .RequireAuthenticatedUser()
-            .RequireAssertion(ctx => PortalAccess.IsAdmin(ctx.User)));
+            .RequireAssertion(async ctx => ctx.Resource is HttpContext http
+                && await PortalAccess.MemberAsync(ctx.User, http.RequestServices.GetRequiredService<IUserService>()) is { } me
+                && Permissions.IsAdmin(me)));
 }
 
 // Add services to the container.
@@ -132,7 +134,7 @@ static class PortalAccess
 {
     public const string AdminPolicy = "PortalAdmin";
 
-    /// <summary>The caller's portal level ("member" or "admin"), or null if they have no portal access.</summary>
+    /// <summary>The caller's portal level, or null if they have no portal access. Any level lets them in; admin rights come from the role.</summary>
     public static string? Level(System.Security.Claims.ClaimsPrincipal user)
     {
         static JsonElement? Json(System.Security.Claims.ClaimsPrincipal user, string type) =>
@@ -141,8 +143,6 @@ static class PortalAccess
         var isGoogle = Json(user, "app_metadata")?.TryGetProperty("provider", out var provider) == true && provider.GetString() == "google";
         return isGoogle && Json(user, "access")?.TryGetProperty("portal", out var level) == true ? level.GetString() : null;
     }
-
-    public static bool IsAdmin(System.Security.Claims.ClaimsPrincipal user) => Level(user) == "admin";
 
     /// <summary>The caller's sign-in email, lowercased.</summary>
     public static string? Email(System.Security.Claims.ClaimsPrincipal user) => user.FindFirst("email")?.Value.ToLowerInvariant();

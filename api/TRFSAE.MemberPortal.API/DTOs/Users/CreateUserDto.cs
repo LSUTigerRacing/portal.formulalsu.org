@@ -34,4 +34,7 @@ public class CreateUserDto
 
     [JsonPropertyName("shirtSize")]
     public ShirtSize? ShirtSize { get; set; }
+
+    [JsonPropertyName("canCreateProjects")]
+    public bool CanCreateProjects { get; set; } = false;
 }

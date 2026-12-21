@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { canCreateProjects } from "$lib/permissions";
     import Search from "@lucide/svelte/icons/search";
 
     import { Button } from "$lib/components/ui/button";
@@ -38,7 +39,7 @@
 
 <PageHeader title="Projects" description="Every subsystem project this season. Open one to see its board." sample={data.sample}>
     {#snippet actions()}
-        <Button onclick={openNewProject}>New project</Button>
+        {#if canCreateProjects(data.me)}<Button onclick={openNewProject}>New project</Button>{/if}
     {/snippet}
 </PageHeader>
 
@@ -82,8 +83,12 @@
 {:else}
     <div class="rounded-lg border border-dashed p-10 text-center">
         <p class="font-semibold">No projects yet</p>
-        <p class="text-muted-foreground">Create the first project for your subsystem.</p>
-        <Button class="mt-4" onclick={openNewProject}>New project</Button>
+        {#if canCreateProjects(data.me)}
+            <p class="text-muted-foreground">Create the first project for your subsystem.</p>
+            <Button class="mt-4" onclick={openNewProject}>New project</Button>
+        {:else}
+            <p class="text-muted-foreground">Your leads create projects. Ask one if yours is missing.</p>
+        {/if}
     </div>
 {/if}
 

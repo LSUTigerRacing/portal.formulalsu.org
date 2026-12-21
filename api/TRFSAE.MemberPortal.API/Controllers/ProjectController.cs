@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
-using TRFSAE.MemberPortal.API.Services;
 using TRFSAE.MemberPortal.API.Enums;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
@@ -35,8 +34,10 @@ public class ProjectController : ControllerBase
     [HttpPost("create")]
     public async Task<IActionResult> CreateProject(CreateProjectDto createDto)
     {
-        if (await PortalAccess.MemberIdAsync(User, _userService) is not { } me) return Forbid();
-        await _ProjectService.CreateProjectAsync(createDto, me);
+        if (await PortalAccess.MemberAsync(User, _userService) is not { } me) return Forbid();
+        if (!Permissions.CanCreateProjects(me))
+            return StatusCode(StatusCodes.Status403Forbidden, "Only leads, admins, and members an admin has allowed can create projects.");
+        await _ProjectService.CreateProjectAsync(createDto, me.Id);
         return Ok();
     }
 
@@ -59,8 +60,9 @@ public class ProjectController : ControllerBase
     private async Task<IActionResult?> ManageCheckAsync(int id)
     {
         if (await _ProjectService.FindAsync(id) is not { } project) return NotFound();
-        return ProjectService.CanManage(project, await PortalAccess.MemberIdAsync(User, _userService), PortalAccess.IsAdmin(User))
+        return await PortalAccess.MemberAsync(User, _userService) is { } me
+            && Permissions.CanManageProject(me, project.AuthorId, project.Subsystem)
             ? null
-            : StatusCode(StatusCodes.Status403Forbidden, "Only the project's creator or a portal admin can change it.");
+            : StatusCode(StatusCodes.Status403Forbidden, "Only the project's creator, its area's leads, or an admin can change it.");
     }
 }

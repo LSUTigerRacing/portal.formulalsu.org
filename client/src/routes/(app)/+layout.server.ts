@@ -14,8 +14,8 @@ export interface TeamApp {
  * person is caught on their next click. The API checks every request itself; this only decides what pages show.
  */
 export const load = (async ({ locals, url }) => {
-    // Local development without Supabase: no sign-in, sample data, and admin pages open for testing.
-    if (!locals.supabase) return { member: null, apps: [] as TeamApp[], isAdmin: true };
+    // Local development without Supabase: no sign-in and sample data (the sample member is a Superadmin).
+    if (!locals.supabase) return { member: null, apps: [] as TeamApp[] };
 
     const { member } = locals;
     if (!member?.access.portal) redirect(303, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
@@ -24,8 +24,6 @@ export const load = (async ({ locals, url }) => {
     const { data } = await adminClient().from("apps").select("key, name, url").neq("key", "portal").order("name");
     return {
         member,
-        apps: ((data ?? []) as TeamApp[]).filter(app => app.key in member.access),
-        // From the sign-in token, so up to an hour stale. The API checks admin rights live on every change.
-        isAdmin: member.access.portal === "admin"
+        apps: ((data ?? []) as TeamApp[]).filter(app => app.key in member.access)
     };
 }) satisfies LayoutServerLoad;

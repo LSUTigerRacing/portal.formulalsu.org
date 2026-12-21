@@ -1,5 +1,6 @@
 import { dev } from "$app/environment";
 import { api } from "$lib/modules/API";
+import { isAdmin } from "$lib/permissions";
 import { sampleMe } from "$lib/sample";
 import { error } from "@sveltejs/kit";
 import { isAxiosError } from "axios";
@@ -12,9 +13,10 @@ import type { LayoutLoad } from "./$types.js";
  */
 export const load = (async ({ data }) => {
     try {
-        return { ...data, me: (await api.fetchMe()).data, sampleMe: false };
+        const me = (await api.fetchMe()).data;
+        return { ...data, me, isAdmin: isAdmin(me), sampleMe: false };
     } catch (err) {
-        if (dev) return { ...data, me: sampleMe, sampleMe: true };
+        if (dev) return { ...data, me: sampleMe, isAdmin: isAdmin(sampleMe), sampleMe: true };
         if (isAxiosError(err) && err.response?.status === 404) {
             error(
                 404,

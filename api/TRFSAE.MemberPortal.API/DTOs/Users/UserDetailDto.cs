@@ -46,6 +46,10 @@ public class UserDetailDto
     [JsonPropertyName("updatedAt")]
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>Lets a Member create projects (leads and admins can by role).</summary>
+    [JsonPropertyName("canCreateProjects")]
+    public bool CanCreateProjects { get; set; }
+
     public static UserDetailDto From(UserModel u) => new()
     {
         Id = u.Id,
@@ -59,6 +63,7 @@ public class UserDetailDto
         ShirtSize = u.ShirtSize,
         HazingStatus = u.HazingStatus,
         FeeStatus = u.FeeStatus,
+        CanCreateProjects = u.CanCreateProjects,
         CreatedAt = u.CreatedAt,
         UpdatedAt = u.UpdatedAt
     };

@@ -6,6 +6,9 @@
     import { NativeSelect, NativeSelectOption } from "$lib/components/ui/native-select";
 
     import { config } from "@/common/config/config.ts";
+    import { page } from "$app/state";
+    import { canAssignRole } from "$lib/permissions";
+
     import { Role, ShirtSize, Subsystem, System } from "@/common/config/enums.ts";
 
     import type { TRAPI } from "@/common/typings/api.ts";
@@ -28,7 +31,8 @@
         gradYear: new Date().getFullYear() + 2,
         shirtSize: ShirtSize.M,
         feeStatus: false,
-        hazingStatus: false
+        hazingStatus: false,
+        canCreateProjects: false
     });
 
     let draft = $state(blank());
@@ -100,7 +104,7 @@
                 <div class="grid gap-2">
                     <Label for="new-role">Role</Label>
                     <NativeSelect id="new-role" class="w-full" bind:value={draft.role}>
-                        {#each Object.values(Role) as r (r)}
+                        {#each Object.values(Role).filter(r => canAssignRole(page.data.me, r)) as r (r)}
                             <NativeSelectOption value={r}>{r}</NativeSelectOption>
                         {/each}
                     </NativeSelect>

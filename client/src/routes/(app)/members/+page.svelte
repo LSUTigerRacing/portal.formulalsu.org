@@ -12,6 +12,7 @@
     import MemberSheet from "$lib/components/pages/members/MemberSheet.svelte";
 
     import { api } from "$lib/modules/API";
+    import { isAdmin } from "$lib/permissions";
     import { saveChange, type SaveArgs } from "$lib/save.ts";
     import { initials } from "$lib/utils";
 
@@ -73,9 +74,13 @@
     }
 </script>
 
-<PageHeader title="Members" description="Find members, check dues and paperwork, and manage roles." sample={data.sample}>
+<PageHeader
+    title="Members"
+    description={isAdmin(data.me) ? "Find members, check dues and paperwork, and manage roles." : "Check dues and paperwork for the members you lead."}
+    sample={data.sample}
+>
     {#snippet actions()}
-        <Button onclick={() => (adding = true)}>Add member</Button>
+        {#if isAdmin(data.me)}<Button onclick={() => (adding = true)}>Add member</Button>{/if}
     {/snippet}
 </PageHeader>
 
@@ -157,7 +162,7 @@
 {:else}
     <div class="rounded-lg border border-dashed p-10 text-center">
         <p class="font-semibold">{users.length ? "No members match" : "No members yet"}</p>
-        <p class="text-muted-foreground">{users.length ? "Try another filter or clear the search." : "Add the first member to get started."}</p>
+        <p class="text-muted-foreground">{users.length ? "Try another filter or clear the search." : isAdmin(data.me) ? "Add the first member to get started." : "Nobody in your area has a member record yet."}</p>
     </div>
 {/if}
 
