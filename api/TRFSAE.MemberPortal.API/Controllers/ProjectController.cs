@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
+using TRFSAE.MemberPortal.API.Services;
 using TRFSAE.MemberPortal.API.Enums;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
@@ -40,13 +41,26 @@ public class ProjectController : ControllerBase
     }
 
     [HttpPatch("update")]
-    public async Task<IActionResult> UpdateProject([FromQuery] int id, UpdateProjectDto updateDto) =>
-        await _ProjectService.UpdateProjectAsync(id, updateDto) ? Ok() : NotFound();
+    public async Task<IActionResult> UpdateProject([FromQuery] int id, UpdateProjectDto updateDto)
+    {
+        if (await ManageCheckAsync(id) is { } refused) return refused;
+        return await _ProjectService.UpdateProjectAsync(id, updateDto) ? Ok() : NotFound();
+    }
 
     [HttpDelete("delete")]
     public async Task<IActionResult> DeleteProject([FromQuery] int id)
     {
+        if (await ManageCheckAsync(id) is { } refused) return refused;
         await _ProjectService.DeleteProjectAsync(id);
         return Ok();
+    }
+
+    /// <summary>Null if the caller may manage the project; otherwise the response to send.</summary>
+    private async Task<IActionResult?> ManageCheckAsync(int id)
+    {
+        if (await _ProjectService.FindAsync(id) is not { } project) return NotFound();
+        return ProjectService.CanManage(project, await PortalAccess.MemberIdAsync(User, _userService), PortalAccess.IsAdmin(User))
+            ? null
+            : StatusCode(StatusCodes.Status403Forbidden, "Only the project's creator or a portal admin can change it.");
     }
 }

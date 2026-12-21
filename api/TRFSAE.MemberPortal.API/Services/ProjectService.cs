@@ -70,6 +70,12 @@ public class ProjectService : IProjectService
             });
     }
 
+    public async Task<ProjectModel?> FindAsync(int id) =>
+        await _supabaseClient.From<ProjectModel>().Where(p => p.Id == id).Single();
+
+    /// <summary>Only a project's creator and portal admins can change its details, its board, or delete it.</summary>
+    public static bool CanManage(ProjectModel project, Guid? memberId, bool isAdmin) => isAdmin || project.AuthorId == memberId;
+
     public async Task<ProjectDetailDto?> GetProjectByIdAsync(int id)
     {
         var project = await _supabaseClient

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
+using TRFSAE.MemberPortal.API.Services;
 using TRFSAE.MemberPortal.API.Enums;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
@@ -10,9 +11,25 @@ namespace TRFSAE.MemberPortal.API.Controllers;
 public class ProjectColumnController : ControllerBase
 {
     private readonly IProjectColumnService _ProjectColumnService;
-    public ProjectColumnController(IProjectColumnService projectService)
+    private readonly IProjectService _projectService;
+    private readonly IUserService _userService;
+    public ProjectColumnController(IProjectColumnService columnService, IProjectService projectService, IUserService userService)
     {
-        _ProjectColumnService = projectService;
+        _ProjectColumnService = columnService;
+        _projectService = projectService;
+        _userService = userService;
+    }
+
+    /// <summary>
+    /// Columns are the project's structure, so they follow the project's rule: creator or portal admin.
+    /// Null if the caller may change them; otherwise the response to send.
+    /// </summary>
+    private async Task<IActionResult?> ManageCheckAsync(int projectId)
+    {
+        if (await _projectService.FindAsync(projectId) is not { } project) return NotFound();
+        return ProjectService.CanManage(project, await PortalAccess.MemberIdAsync(User, _userService), PortalAccess.IsAdmin(User))
+            ? null
+            : StatusCode(StatusCodes.Status403Forbidden, "Only the project's creator or a portal admin can change its columns.");
     }
 
     [HttpGet("list")]
@@ -37,17 +54,24 @@ public class ProjectColumnController : ControllerBase
             return BadRequest("Column title is required");
         }
 
+        if (await ManageCheckAsync(projectId) is { } refused) return refused;
         await _ProjectColumnService.CreateColumnAsync(projectId, createDto);
         return Ok();
     }
 
     [HttpPatch("update")]
-    public async Task<IActionResult> UpdateColumn([FromQuery] Guid id, UpdateColumnDto updateDto) =>
-        await _ProjectColumnService.UpdateColumnAsync(id, updateDto) ? Ok() : NotFound();
+    public async Task<IActionResult> UpdateColumn([FromQuery] Guid id, UpdateColumnDto updateDto)
+    {
+        if (await _ProjectColumnService.FindAsync(id) is not { } column) return NotFound();
+        if (await ManageCheckAsync(column.ProjectId) is { } refused) return refused;
+        return await _ProjectColumnService.UpdateColumnAsync(id, updateDto) ? Ok() : NotFound();
+    }
 
     [HttpDelete("delete")]
     public async Task<IActionResult> DeleteColumn([FromQuery] Guid id)
     {
+        if (await _ProjectColumnService.FindAsync(id) is not { } column) return NotFound();
+        if (await ManageCheckAsync(column.ProjectId) is { } refused) return refused;
         await _ProjectColumnService.DeleteColumnAsync(id);
         return Ok();
     }

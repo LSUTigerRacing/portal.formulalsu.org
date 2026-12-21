@@ -58,6 +58,9 @@ public class ProjectColumnService : IProjectColumnService
         return columnResponses;
     }
 
+    public async Task<ProjectColumnModel?> FindAsync(Guid id) =>
+        await _supabaseClient.From<ProjectColumnModel>().Where(c => c.Id == id).Single();
+
     public async Task CreateColumnAsync(int projectId, CreateColumnDto createDto)
     {
         var columnId = Guid.NewGuid();
