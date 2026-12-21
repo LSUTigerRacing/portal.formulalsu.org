@@ -43,8 +43,8 @@ public class UserController : ControllerBase
     [Authorize(Policy = PortalAccess.AdminPolicy)]
     public async Task<IActionResult> CreateUserAsync(CreateUserDto model)
     {
-        var taskResult = await _userService.CreateUserAsync(model);
-        return Ok(taskResult);
+        await _userService.CreateUserAsync(model);
+        return Ok();
     }
 
     /// <summary>Admins can change anyone. Members can change only their own name, graduation year and shirt size.</summary>
@@ -53,22 +53,19 @@ public class UserController : ControllerBase
     {
         if (!PortalAccess.IsAdmin(User))
         {
-            var email = PortalAccess.Email(User);
-            var me = email is null ? null : await _userService.GetUserByEmailAsync(email);
             var adminOnly = model.Email is not null || model.StudentId is not null || model.Role is not null
                 || model.System is not null || model.Subsystem is not null || model.FeeStatus is not null || model.HazingStatus is not null;
-            if (me?.Id != id || adminOnly) return Forbid();
+            if (await PortalAccess.MemberIdAsync(User, _userService) != id || adminOnly) return Forbid();
         }
 
-        var taskResult = await _userService.UpdateUserAsync(id, model);
-        return Ok(taskResult);
+        return await _userService.UpdateUserAsync(id, model) ? Ok() : NotFound();
     }
 
     [HttpDelete("delete")]
     [Authorize(Policy = PortalAccess.AdminPolicy)]
     public async Task<IActionResult> DeleteUserAsync([FromQuery] Guid id)
     {
-        var taskResult = await _userService.DeleteUserAsync(id);
-        return Ok(taskResult);
+        await _userService.DeleteUserAsync(id);
+        return Ok();
     }
 }

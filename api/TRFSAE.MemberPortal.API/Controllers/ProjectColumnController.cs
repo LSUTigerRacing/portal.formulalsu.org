@@ -37,21 +37,18 @@ public class ProjectColumnController : ControllerBase
             return BadRequest("Column title is required");
         }
 
-        var project = await _ProjectColumnService.CreateColumnAsync(projectId, createDto);
-        return Ok(project);
+        await _ProjectColumnService.CreateColumnAsync(projectId, createDto);
+        return Ok();
     }
 
     [HttpPatch("update")]
-    public async Task<IActionResult> UpdateColumn([FromQuery] Guid id, UpdateColumnDto updateDto)
-    {
-        var project = await _ProjectColumnService.UpdateColumnAsync(id, updateDto);
-        return Ok(project);
-    }
+    public async Task<IActionResult> UpdateColumn([FromQuery] Guid id, UpdateColumnDto updateDto) =>
+        await _ProjectColumnService.UpdateColumnAsync(id, updateDto) ? Ok() : NotFound();
 
     [HttpDelete("delete")]
-    public async Task<IActionResult> DeleteColumn([FromQuery] Guid id) // needs to be turned into RPC; return value is true as long as GUID is valid
+    public async Task<IActionResult> DeleteColumn([FromQuery] Guid id)
     {
-        var project = await _ProjectColumnService.DeleteColumnAsync(id);
-        return Ok(project);
+        await _ProjectColumnService.DeleteColumnAsync(id);
+        return Ok();
     }
 }

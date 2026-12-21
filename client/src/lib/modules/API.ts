@@ -9,7 +9,9 @@ import type { TRAPI } from "@/common/typings/api.ts";
 
 // Request bodies. These mirror the API's DTOs.
 type CreateOrderBody = Pick<TRAPI.Order, "name" | "subsystem" | "deadline"> &
-    Partial<Pick<TRAPI.Order, "status" | "notes" | "items">>;
+    Partial<Pick<TRAPI.Order, "notes" | "items">>;
+
+type UpdateOrderBody = Partial<Pick<TRAPI.Order, "name" | "subsystem" | "deadline" | "notes" | "status">>;
 
 type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "startDate" | "deadline"> &
     Partial<Pick<TRAPI.Project, "description" | "priority" | "status">>;
@@ -107,8 +109,8 @@ export class API extends Axios {
      * @param id The order ID.
      * @param data Data to upsert.
      */
-    updateOrder = async (id: TRAPI.Order["id"], data: Partial<CreateOrderBody>) =>
-        await this.patch<boolean, AxiosResponse<boolean>, Partial<CreateOrderBody>>(`/orders/update?id=${id}`, data);
+    updateOrder = async (id: TRAPI.Order["id"], data: UpdateOrderBody) =>
+        await this.patch<boolean, AxiosResponse<boolean>, UpdateOrderBody>(`/orders/update?id=${id}`, data);
 
     /**
      * Review an order.

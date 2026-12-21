@@ -83,7 +83,7 @@ public class OrderService : IOrderService
         Price = i.Price
     };
 
-    public async Task<bool> CreateOrderAsync(OrderCreateDto dto, Guid requesterId)
+    public async Task CreateOrderAsync(OrderCreateDto dto, Guid requesterId)
     {
         var newOrder = new OrderModel
         {
@@ -91,93 +91,103 @@ public class OrderService : IOrderService
             RequesterId = requesterId,
             Name = dto.Name,
             Subsystem = dto.Subsystem,
-            Status = dto.Status,
+            // Every request starts in review. Taking a status from the request would let it skip the reviews.
+            Status = OrderStatus.Pending,
             Deadline = dto.Deadline,
             Notes = dto.Notes,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
 
+        await _supabaseClient.From<OrderModel>().Insert(newOrder);
+        if (dto.Items.Count == 0) return;
+
         try
         {
-            await _supabaseClient.From<OrderModel>().Insert(newOrder);
-            if (dto.Items.Count > 0)
+            await _supabaseClient.From<OrderItemModel>().Insert(dto.Items.Select(i => new OrderItemModel
             {
-                await _supabaseClient.From<OrderItemModel>().Insert(dto.Items.Select(i => new OrderItemModel
-                {
-                    Id = Guid.NewGuid(),
-                    OrderId = newOrder.Id,
-                    Name = i.Name,
-                    PartNumber = i.PartNumber,
-                    Supplier = i.Supplier,
-                    URL = i.Url,
-                    Quantity = i.Quantity,
-                    Price = i.Price
-                }).ToList());
-            }
+                Id = Guid.NewGuid(),
+                OrderId = newOrder.Id,
+                Name = i.Name,
+                PartNumber = i.PartNumber,
+                Supplier = i.Supplier,
+                URL = i.Url,
+                Quantity = i.Quantity,
+                Price = i.Price
+            }).ToList());
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Error creating Order: {ex.Message}");
-            // Don't leave an order with no parts behind; items cascade with it.
+            // Don't leave an order with no parts behind, then let the error through.
             await _supabaseClient.From<OrderModel>().Where(o => o.Id == newOrder.Id).Delete();
-            return false;
+            throw;
         }
-
-        return true;
     }
+
+    public async Task<OrderStatus?> GetStatusAsync(Guid id) =>
+        (await _supabaseClient.From<OrderModel>().Where(o => o.Id == id).Single())?.Status;
+
+    /// <summary>
+    /// The status changes a person can make by hand, from each status. Approved and Denied come only from
+    /// reviews. Matches nextStep in the client's OrderSheet.svelte.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<OrderStatus, OrderStatus> NextStatus = new Dictionary<OrderStatus, OrderStatus>
+    {
+        [OrderStatus.Approved] = OrderStatus.Delivering,
+        [OrderStatus.Delivering] = OrderStatus.Delivered,
+        [OrderStatus.Delivered] = OrderStatus.Claimed,
+    };
 
     public async Task<bool> UpdateOrderAsync(Guid id, OrderUpdateDto updateDto)
     {
-        try
+        var model = await _supabaseClient.From<OrderModel>()
+            .Where(p => p.Id == id)
+            .Single();
+
+        if (model == null)
         {
-            var model = await _supabaseClient.From<OrderModel>()
-                .Where(p => p.Id == id)
-                .Single();
-
-            if (model == null)
-            {
-                Console.WriteLine("Order not found");
-                return false;
-            }
-
-            if (!string.IsNullOrEmpty(updateDto.Name))
-            {
-                model.Name = updateDto.Name;
-            }
-            if (!string.IsNullOrEmpty(updateDto.Notes))
-            {
-                model.Notes = updateDto.Notes;
-            }
-            if (updateDto.Subsystem != null)
-            {
-                model.Subsystem = updateDto.Subsystem.Value;
-            }
-            if (updateDto.Status != null)
-            {
-                model.Status = updateDto.Status.Value;
-            }
-            if (updateDto.Deadline != null)
-            {
-                model.Deadline = updateDto.Deadline.Value;
-            }
-            model.UpdatedAt = DateTime.UtcNow;
-
-            var response = await _supabaseClient
-                .From<OrderModel>()
-                .Update(model);
-
-            return response.Models.Count > 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to update order: {ex.Message}");
+            Console.WriteLine("Order not found");
             return false;
         }
+
+        if (!string.IsNullOrEmpty(updateDto.Name))
+        {
+            model.Name = updateDto.Name;
+        }
+        if (!string.IsNullOrEmpty(updateDto.Notes))
+        {
+            model.Notes = updateDto.Notes;
+        }
+        if (updateDto.Subsystem != null)
+        {
+            model.Subsystem = updateDto.Subsystem.Value;
+        }
+        if (updateDto.Status != null)
+        {
+            model.Status = updateDto.Status.Value;
+        }
+        if (updateDto.Deadline != null)
+        {
+            model.Deadline = updateDto.Deadline.Value;
+        }
+        model.UpdatedAt = DateTime.UtcNow;
+
+        var response = await _supabaseClient
+            .From<OrderModel>()
+            .Update(model);
+
+        return response.Models.Count > 0;
     }   
 
     public async Task<bool> CreateOrderReviewAsync(Guid orderId, Guid userId, bool value)
     {
+        // Only orders still in review take reviews, so an approved or denied order can't be flipped.
+        if (await GetStatusAsync(orderId) != OrderStatus.Pending) return false;
+        var existing = await _supabaseClient.From<OrderReviewModel>()
+            .Where(r => r.OrderId == orderId && r.UserId == userId)
+            .Get();
+        if (existing.Models.Count > 0) return false;
+
         var review = new OrderReviewModel
         {
             UserId = userId,
@@ -186,23 +196,15 @@ public class OrderService : IOrderService
             CreatedAt = DateTime.UtcNow
         };
 
-        try
-        {
-            // One review per person per order: the table's primary key rejects a second one.
-            await _supabaseClient.From<OrderReviewModel>().Insert(review);
+        // One review per person per order. The table's primary key also rejects a second one.
+        await _supabaseClient.From<OrderReviewModel>().Insert(review);
 
-            // One denial stops the order; three approvals clear it for purchase.
-            var reviews = (await _supabaseClient.From<OrderReviewModel>().Where(r => r.OrderId == orderId).Get()).Models;
-            OrderStatus? status = !value ? OrderStatus.Denied
-                : reviews.Count(r => r.Value) >= RequiredApprovals ? OrderStatus.Approved
-                : null;
-            if (status is not null) await UpdateOrderAsync(orderId, new OrderUpdateDto { Status = status });
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating order review: {ex.Message}");
-            return false;
-        }
+        // One denial stops the order; three approvals clear it for purchase.
+        var reviews = (await _supabaseClient.From<OrderReviewModel>().Where(r => r.OrderId == orderId).Get()).Models;
+        OrderStatus? status = !value ? OrderStatus.Denied
+            : reviews.Count(r => r.Value) >= RequiredApprovals ? OrderStatus.Approved
+            : null;
+        if (status is not null) await UpdateOrderAsync(orderId, new OrderUpdateDto { Status = status });
 
         return true;
     }

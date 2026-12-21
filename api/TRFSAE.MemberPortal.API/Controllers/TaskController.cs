@@ -10,9 +10,11 @@ namespace TRFSAE.MemberPortal.API.Controllers;
 public class TaskController : ControllerBase
 {
     private readonly ITaskService _TaskService;
-    public TaskController(ITaskService taskService)
+    private readonly IUserService _userService;
+    public TaskController(ITaskService taskService, IUserService userService)
     {
         _TaskService = taskService;
+        _userService = userService;
     }
 
     [HttpGet("list")]
@@ -44,24 +46,17 @@ public class TaskController : ControllerBase
     [HttpPost("create")]
     public async Task<IActionResult> CreateTask([FromQuery] int projectId, [FromQuery] Guid columnId, CreateTaskDto createDto)
     {
-        var task = await _TaskService.CreateTaskAsync(projectId, columnId, createDto);
-        return Ok(task);
+        if (await PortalAccess.MemberIdAsync(User, _userService) is not { } me) return Forbid();
+        await _TaskService.CreateTaskAsync(projectId, columnId, createDto, me);
+        return Ok();
     }
 
     [HttpPatch("update")]
-    public async Task<IActionResult> UpdateTask([FromQuery] Guid id, UpdateTaskDto updateDto)
-    {
-        var task = await _TaskService.UpdateTaskAsync(id, updateDto);
-        return Ok(task);
-    }
-
+    public async Task<IActionResult> UpdateTask([FromQuery] Guid id, UpdateTaskDto updateDto) =>
+        await _TaskService.UpdateTaskAsync(id, updateDto) ? Ok() : NotFound();
 
     [HttpDelete("delete")]
-    public async Task<IActionResult> DeleteTask([FromQuery] Guid id)
-    {
-        var task = await _TaskService.DeleteTaskAsync(id);
-
-        return Ok(task);
-    }
+    public async Task<IActionResult> DeleteTask([FromQuery] Guid id) =>
+        await _TaskService.DeleteTaskAsync(id) ? Ok() : NotFound();
 
 }

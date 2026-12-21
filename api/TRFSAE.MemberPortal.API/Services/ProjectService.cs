@@ -66,11 +66,11 @@ public class ProjectService : IProjectService
         return projectDetail;
     }
 
-    public async Task<bool> CreateProjectAsync(CreateProjectDto createDto)
+    public async Task CreateProjectAsync(CreateProjectDto createDto, Guid authorId)
     {
         var newProject = new ProjectModel // dont set id, supabase auto generates since its serial
         {
-            AuthorId = new Guid("e7108f04-f770-4021-8f9e-3fc8c968d5c9"), // temp until JWT is setup
+            AuthorId = authorId,
             Title = createDto.Title,
             Description = createDto.Description,
             Subsystem = createDto.Subsystem,
@@ -82,93 +82,58 @@ public class ProjectService : IProjectService
             UpdatedAt = DateTime.UtcNow
         };
 
-        try
-        {
-            var response = await _supabaseClient
-                .From<ProjectModel>()
-                .Insert(newProject);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating project: {ex.Message}");
-            throw;
-        }
-
-        return true;
+        await _supabaseClient.From<ProjectModel>().Insert(newProject);
     }
 
     public async Task<bool> UpdateProjectAsync(int id, UpdateProjectDto updateDto)
     {
-        try
+        var model = await _supabaseClient.From<ProjectModel>()
+            .Where(p => p.Id == id)
+            .Single();
+
+        if (model == null)
         {
-            var model = await _supabaseClient.From<ProjectModel>()
-                .Where(p => p.Id == id)
-                .Single();
-
-            if (model == null)
-            {
-                Console.WriteLine("Project not found");
-                return false;
-            }
-
-            if (!string.IsNullOrEmpty(updateDto.Title))
-            {
-                model.Title = updateDto.Title;
-            }
-            if (!string.IsNullOrEmpty(updateDto.Description))
-            {
-                model.Description = updateDto.Description;
-            }
-            if (updateDto.Subsystem != null)
-            {
-                model.Subsystem = updateDto.Subsystem.Value;
-            }
-            if (updateDto.Priority != null)
-            {
-                model.Priority = updateDto.Priority.Value;
-            }
-            if (updateDto.Status != null)
-            {
-                model.Status = updateDto.Status.Value;
-            }
-            if (updateDto.StartDate != null)
-            {
-                model.StartDate = updateDto.StartDate.Value;
-            }
-            if (updateDto.Deadline != null)
-            {
-                model.Deadline = updateDto.Deadline.Value;
-            }
-            model.UpdatedAt = DateTime.UtcNow;
-
-            var response = await _supabaseClient
-                .From<ProjectModel>()
-                .Update(model);
-
-            return response.Models.Count > 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error attempting update: {ex.Message}");
+            Console.WriteLine("Project not found");
             return false;
         }
-    }
 
-    public async Task<bool> DeleteProjectAsync(int id) // needs to be turned into RPC; return value is true as long as GUID is valid
-    {
-        try
+        if (!string.IsNullOrEmpty(updateDto.Title))
         {
-            await _supabaseClient
+            model.Title = updateDto.Title;
+        }
+        if (!string.IsNullOrEmpty(updateDto.Description))
+        {
+            model.Description = updateDto.Description;
+        }
+        if (updateDto.Subsystem != null)
+        {
+            model.Subsystem = updateDto.Subsystem.Value;
+        }
+        if (updateDto.Priority != null)
+        {
+            model.Priority = updateDto.Priority.Value;
+        }
+        if (updateDto.Status != null)
+        {
+            model.Status = updateDto.Status.Value;
+        }
+        if (updateDto.StartDate != null)
+        {
+            model.StartDate = updateDto.StartDate.Value;
+        }
+        if (updateDto.Deadline != null)
+        {
+            model.Deadline = updateDto.Deadline.Value;
+        }
+        model.UpdatedAt = DateTime.UtcNow;
+
+        var response = await _supabaseClient
             .From<ProjectModel>()
-            .Where(x => x.Id == id)
-            .Delete();
+            .Update(model);
 
-            return true;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"Delete Failed: {e.Message}");
-            return false;
-        }
+        return response.Models.Count > 0;
     }
+
+    public async Task DeleteProjectAsync(int id) =>
+        await _supabaseClient.From<ProjectModel>().Where(x => x.Id == id).Delete();
 }

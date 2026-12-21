@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TRFSAE.MemberPortal.API.Enums;
 using TRFSAE.MemberPortal.API.Models;
@@ -7,6 +8,8 @@ namespace TRFSAE.MemberPortal.API.Controllers;
 
 [ApiController]
 [Route("api/user/role")]
+// Changing roles is member management, so portal admins only, same as UserController's create and delete.
+[Authorize(Policy = PortalAccess.AdminPolicy)]
 public class RoleController : ControllerBase
 {
     private readonly IRoleService _roleService;
