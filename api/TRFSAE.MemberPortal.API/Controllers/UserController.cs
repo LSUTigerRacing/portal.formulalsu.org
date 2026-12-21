@@ -11,10 +11,12 @@ namespace TRFSAE.MemberPortal.API.Controllers;
 public class UserController : ControllerBase
 {
     private readonly IUserService _userService;
+    private readonly IAuditService _audit;
 
-    public UserController(IUserService userService)
+    public UserController(IUserService userService, IAuditService audit)
     {
         _userService = userService;
+        _audit = audit;
     }
 
     /// <summary>The members the caller may see: everyone for admins, their area for leads, themselves otherwise.</summary>
@@ -47,6 +49,8 @@ public class UserController : ControllerBase
         var me = (await PortalAccess.MemberAsync(User, _userService))!;
         if (!Permissions.CanAssignRole(me, model.Role)) return RoleRefused();
         await _userService.CreateUserAsync(model, me.Email);
+        var created = await _userService.GetUserByEmailAsync(model.Email);
+        await _audit.RecordAsync(User, "member.create", $"member:{created?.Id}", null, created);
         return Ok();
     }
 
@@ -75,7 +79,9 @@ public class UserController : ControllerBase
                 return BadRequest("There has to be at least one Superadmin. Make someone else a Superadmin first.");
         }
 
-        return await _userService.UpdateUserAsync(id, model) ? Ok() : NotFound();
+        if (!await _userService.UpdateUserAsync(id, model)) return NotFound();
+        await _audit.RecordAsync(User, "member.update", $"member:{id}", target, await _userService.GetUserAsync(id));
+        return Ok();
     }
 
     [HttpDelete("delete")]
@@ -89,6 +95,7 @@ public class UserController : ControllerBase
             return BadRequest("There has to be at least one Superadmin. Make someone else a Superadmin first.");
 
         await _userService.DeleteUserAsync(id);
+        await _audit.RecordAsync(User, "member.delete", $"member:{id}", target, null);
         return Ok();
     }
 

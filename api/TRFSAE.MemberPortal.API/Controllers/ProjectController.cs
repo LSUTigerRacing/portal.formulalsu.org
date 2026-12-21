@@ -11,10 +11,12 @@ public class ProjectController : ControllerBase
 {
     private readonly IProjectService _ProjectService;
     private readonly IUserService _userService;
-    public ProjectController(IProjectService projectService, IUserService userService)
+    private readonly IAuditService _audit;
+    public ProjectController(IProjectService projectService, IUserService userService, IAuditService audit)
     {
         _ProjectService = projectService;
         _userService = userService;
+        _audit = audit;
     }
 
     [HttpGet("list")]
@@ -52,7 +54,10 @@ public class ProjectController : ControllerBase
     public async Task<IActionResult> DeleteProject([FromQuery] int id)
     {
         if (await ManageCheckAsync(id) is { } refused) return refused;
+        // The whole board goes with it, so keep a copy of what was deleted.
+        var before = await _ProjectService.GetProjectByIdAsync(id);
         await _ProjectService.DeleteProjectAsync(id);
+        await _audit.RecordAsync(User, "project.delete", $"project:{id}", before, null);
         return Ok();
     }
 
