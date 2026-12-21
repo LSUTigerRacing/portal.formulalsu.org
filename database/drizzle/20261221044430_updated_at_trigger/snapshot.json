@@ -1,10 +1,10 @@
 {
+  "id": "0ffdb1d8-d822-48a4-a5d5-72647368168a",
+  "prevIds": [
+    "ef081ae0-8baf-4652-bfc8-3553935e0a0b"
+  ],
   "version": "8",
   "dialect": "postgres",
-  "id": "4591a42c-8faf-4893-9fa1-1ae4a0d14b13",
-  "prevIds": [
-    "e3d0bcf1-ae30-4da7-8868-8120cb52cd76"
-  ],
   "ddl": [
     {
       "values": [
@@ -877,7 +877,7 @@
       "table": "order_item"
     },
     {
-      "type": "numeric(10,2)",
+      "type": "numeric",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,

@@ -22,6 +22,14 @@ var builder = WebApplication.CreateBuilder(args);
     // builder.Services.AddScoped<IGoogleSheetsService, GoogleSheetsService>();
 }
 
+// Every table has row-level security on, so any key but the secret one silently reads and changes nothing.
+var supabaseKey = builder.Configuration["SupabaseKey"] ?? throw new InvalidOperationException("Supabase Key is not configured.");
+if (!supabaseKey.StartsWith("sb_secret_")
+    && !(supabaseKey.Count(c => c == '.') == 2
+        && new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(supabaseKey).TryGetPayloadValue<string>("role", out var keyRole)
+        && keyRole == "service_role"))
+    throw new InvalidOperationException("SupabaseKey must be the project's secret (service role) key, not the publishable one.");
+
 // One Supabase client for the whole app. It holds no per-user state (it signs every request with the
 // secret key), and building one per request opened a realtime socket on each call.
 builder.Services.AddSingleton(provider =>
@@ -33,9 +41,8 @@ builder.Services.AddSingleton(provider =>
     };
 
     var url = builder.Configuration["SupabaseUrl"] ?? throw new InvalidOperationException("Supabase URL is not configured.");
-    var key = builder.Configuration["SupabaseKey"] ?? throw new InvalidOperationException("Supabase Key is not configured.");
 
-    var client = new Client(url, key, options);
+    var client = new Client(url, supabaseKey, options);
 
     // Synchronously initialize the client
     client.InitializeAsync().GetAwaiter().GetResult();
