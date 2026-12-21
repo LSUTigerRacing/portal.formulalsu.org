@@ -7,7 +7,6 @@ ALTER TABLE "order" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "order_item" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "order_review" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "user" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "order_item" ALTER COLUMN "price" SET DATA TYPE numeric(10,2) USING "price"::numeric(10,2);--> statement-breakpoint
 CREATE INDEX "project_authorId_index" ON "project" ("authorId");--> statement-breakpoint
 CREATE INDEX "project_column_projectId_index" ON "project_column" ("projectId");--> statement-breakpoint
 CREATE INDEX "project_task_projectId_index" ON "project_task" ("projectId");--> statement-breakpoint

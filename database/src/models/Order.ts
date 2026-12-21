@@ -41,7 +41,7 @@ export const OrderItem = pgTable.withRLS(
         supplier: t.text().notNull(),
         url: t.text().notNull(),
         quantity: t.integer().notNull(),
-        price: t.numeric({ precision: 10, scale: 2 }).notNull()
+        price: t.numeric().notNull()
     }),
     t => [
         index().on(t.orderId),
