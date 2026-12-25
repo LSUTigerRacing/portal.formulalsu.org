@@ -2,10 +2,6 @@ using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
 using TRFSAE.MemberPortal.API.Models;
 using TRFSAE.MemberPortal.API.Enums;
-using System.Text.Json;
-using Supabase;
-using Supabase.Gotrue;
-using System.CodeDom;
 
 namespace TRFSAE.MemberPortal.API.Services;
 

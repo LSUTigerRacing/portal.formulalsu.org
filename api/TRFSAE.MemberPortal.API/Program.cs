@@ -91,6 +91,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+// Member, project, and order lists are repetitive JSON, so they shrink a lot.
+builder.Services.AddResponseCompression();
+
 // CORS stuff
 builder.Services.AddCors(options =>
 {
@@ -105,6 +108,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseResponseCompression();
 app.UseCors("AllowReactApp");
 
 // Configure the HTTP request pipeline.

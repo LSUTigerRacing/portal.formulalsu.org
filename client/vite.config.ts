@@ -3,7 +3,6 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import adapter from "svelte-adapter-bun-next";
 import { defineConfig, type ServerOptions, type UserConfig } from "vite";
-import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 
 export default defineConfig(({ mode }) => {
     const isDev = mode === "development";
@@ -34,8 +33,6 @@ export default defineConfig(({ mode }) => {
             }
         }
     };
-
-    if (!isDev) plugins.push(ViteImageOptimizer({ logStats: true }));
 
     return {
         css: {

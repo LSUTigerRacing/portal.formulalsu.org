@@ -1,13 +1,15 @@
 @font-face {
     font-family: "Manrope";
-    src: url("../fonts/Manrope/Manrope-VariableFont_wght.ttf");
+    src: url("../fonts/Manrope/Manrope-VariableFont_wght.woff2") format("woff2");
+    font-display: swap;
     font-optical-sizing: auto;
     font-style: normal;
 }
 
 @font-face {
     font-family: "Sora";
-    src: url("../fonts/Sora/Sora-VariableFont_wght.ttf");
+    src: url("../fonts/Sora/Sora-VariableFont_wght.woff2") format("woff2");
+    font-display: swap;
     font-optical-sizing: auto;
     font-style: normal;
 }

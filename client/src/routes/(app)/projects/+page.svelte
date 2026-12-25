@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { toast } from "svelte-sonner";
+
     import { canCreateProjects } from "$lib/permissions";
     import Search from "@lucide/svelte/icons/search";
 
@@ -8,8 +10,7 @@
 
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
     import ProjectRow from "$lib/components/pages/projects/dashboard/ProjectRow.svelte";
-    import NewProjectModal from "$lib/components/pages/projects/dashboard/NewProjectModal.svelte";
-    import { initialNewProjectData } from "$lib/components/pages/projects/dashboard/helpers";
+    import type { NewProjectProps } from "$lib/components/pages/projects/dashboard/helpers";
 
     import { ProjectStatus } from "@/common/config/enums.ts";
 
@@ -18,7 +19,17 @@
     let query = $state("");
     let status = $state<ProjectStatus | "All">("All");
 
-    let newProjectData = $state(initialNewProjectData());
+    // The form brings a calendar and select menus most visits never use, so it loads when someone goes to open it.
+    type NewProjectForm = [
+        typeof import("$lib/components/pages/projects/dashboard/NewProjectModal.svelte"),
+        typeof import("$lib/components/pages/projects/dashboard/helpers")
+    ];
+    const loadNewProject = (): Promise<NewProjectForm> => Promise.all([
+        import("$lib/components/pages/projects/dashboard/NewProjectModal.svelte"),
+        import("$lib/components/pages/projects/dashboard/helpers")
+    ]);
+    let NewProjectModal = $state.raw<NewProjectForm[0]["default"]>();
+    let newProjectData = $state<NewProjectProps>();
     let newProjectModalOpen = $state(false);
 
     const statuses = ["All", ProjectStatus.Active, ProjectStatus.OnHold, ProjectStatus.Draft, ProjectStatus.Completed] as const;
@@ -31,15 +42,24 @@
             && project.title.toLowerCase().includes(query.trim().toLowerCase()))
     );
 
-    function openNewProject(): void {
-        newProjectData = initialNewProjectData();
-        newProjectModalOpen = true;
+    async function openNewProject(): Promise<void> {
+        try {
+            const [modal, { initialNewProjectData }] = await loadNewProject();
+            NewProjectModal = modal.default;
+            newProjectData = initialNewProjectData();
+            newProjectModalOpen = true;
+        } catch {
+            toast.error("Couldn't open the form. Check your connection and try again.");
+        }
     }
+
+    /** Start loading on hover, so the form is usually ready by the click. A failure here shows on the click. */
+    const preloadNewProject = (): void => void loadNewProject().catch(() => {});
 </script>
 
 <PageHeader title="Projects" description="Every subsystem project this season. Open one to see its board." sample={data.sample}>
     {#snippet actions()}
-        {#if canCreateProjects(data.me)}<Button onclick={openNewProject}>New project</Button>{/if}
+        {#if canCreateProjects(data.me)}<Button onclick={openNewProject} onpointerenter={preloadNewProject}>New project</Button>{/if}
     {/snippet}
 </PageHeader>
 
@@ -85,7 +105,7 @@
         <p class="font-semibold">No projects yet</p>
         {#if canCreateProjects(data.me)}
             <p class="text-muted-foreground">Create the first project for your subsystem.</p>
-            <Button class="mt-4" onclick={openNewProject}>New project</Button>
+            <Button class="mt-4" onclick={openNewProject} onpointerenter={preloadNewProject}>New project</Button>
         {:else}
             <p class="text-muted-foreground">Your leads create projects. Ask one if yours is missing.</p>
         {/if}
@@ -93,5 +113,7 @@
 {/if}
 
 <Dialog bind:open={newProjectModalOpen}>
-    <NewProjectModal bind:data={newProjectData} bind:newProjectModalOpen />
+    {#if NewProjectModal && newProjectData}
+        <NewProjectModal bind:data={newProjectData} bind:newProjectModalOpen />
+    {/if}
 </Dialog>
