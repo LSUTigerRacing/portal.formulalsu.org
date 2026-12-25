@@ -1,3 +1,5 @@
+import { daysUntil } from "$lib/utils";
+
 import type { TRAPI } from "@/common/typings/api.ts";
 
 import { ProjectStatus } from "@/common/config/enums.ts";
@@ -70,11 +72,7 @@ export function roadmapPhases<P extends RoadmapProject>(
 }
 
 /** The roadmap project due soonest that isn't completed or past due, if any. */
-export const nextOnRoadmap = <P extends RoadmapProject>(
-    season: TRAPI.Season,
-    projects: P[],
-    now = new Date()
-): P | undefined =>
+export const nextOnRoadmap = <P extends RoadmapProject>(season: TRAPI.Season, projects: P[]): P | undefined =>
     roadmapPhases(season, projects)
         .flatMap(phase => phase.projects)
-        .find(project => project.status !== ProjectStatus.Completed && time(project.deadline) >= now.getTime());
+        .find(project => project.status !== ProjectStatus.Completed && daysUntil(project.deadline) >= 0);

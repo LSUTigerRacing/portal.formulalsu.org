@@ -78,8 +78,10 @@ builder.Services.AddSingleton(provider =>
             .RequireAssertion(ctx => PortalAccess.Level(ctx.User) is not null)
             .Build())
         // Managing members (adding, removing, roles, dues) is for portal admins: the Admin and Superadmin roles.
+        // A named policy replaces the fallback one, so it has to check portal access itself.
         .AddPolicy(PortalAccess.AdminPolicy, policy => policy
             .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => PortalAccess.Level(ctx.User) is not null)
             .RequireAssertion(async ctx => ctx.Resource is HttpContext http
                 && await PortalAccess.MemberAsync(ctx.User, http.RequestServices.GetRequiredService<IUserService>()) is { } me
                 && Permissions.IsAdmin(me)));

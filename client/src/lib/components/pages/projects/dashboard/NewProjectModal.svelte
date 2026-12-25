@@ -75,6 +75,7 @@
             description: data.description,
             subsystem: data.subsystem!,
             priority: data.priority,
+            status: data.status,
             onRoadmap: data.onRoadmap,
             startDate: data.startDate.toString(),
             deadline: data.dueDate!.toString()
@@ -265,7 +266,7 @@
             </Button>
             <Button
                 onclick={createProject}
-                disabled={!data.dueDate || data.dueDate.toDate(getLocalTimeZone()).valueOf() < data.startDate.toDate(getLocalTimeZone()).valueOf()}
+                disabled={data.loading || !data.dueDate || data.dueDate.toDate(getLocalTimeZone()).valueOf() < data.startDate.toDate(getLocalTimeZone()).valueOf()}
             >Create project</Button>
         {/if}
     </DialogFooter>

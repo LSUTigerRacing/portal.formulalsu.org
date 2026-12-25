@@ -25,9 +25,11 @@ export const initials = (name: string): string =>
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-/** "2026-12-19" -> "Dec 19". Date-only strings are read as local dates, not UTC. */
-export const formatDate = (iso: string): string =>
-    dateFormat.format(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
+/**
+ * "2026-12-19" -> "Dec 19". For calendar days (deadlines, phases): the API sends some as midnight UTC, which is
+ * the evening before in Louisiana, so the time part is dropped.
+ */
+export const formatDate = (iso: string): string => dateFormat.format(new Date(`${iso.slice(0, 10)}T00:00:00`));
 
 export const formatMoney = (amount: number): string => moneyFormat.format(amount);
 

@@ -26,7 +26,7 @@ type UpdateProjectTaskBody = Partial<
 >;
 
 type CreateUserBody = Pick<TRAPI.User, "name" | "email" | "role" | "sid" | "system" | "subsystem" | "gradYear"> &
-    Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize">>;
+    Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize" | "canCreateProjects">>;
 
 type UpdateUserBody = Partial<
     Pick<
@@ -41,6 +41,7 @@ type UpdateUserBody = Partial<
         | "shirtSize"
         | "hazingStatus"
         | "feeStatus"
+        | "canCreateProjects"
     >
 >;
 
@@ -252,9 +253,6 @@ export class API extends Axios {
      */
     fetchUsers = async () => await this.get<TRAPI.User[]>("/users/list");
 
-    // TODO: Optimize to use this definition of fetchUsers().
-    // fetchUsers = async () => this.get<Array<Pick<TRAPI.User, "id" | "name" | "system" | "subsystem" | "gradYear">>>("/users/list");
-
     /**
      * Fetch a specific user's information.
      * @param id The user's ID.
@@ -262,14 +260,14 @@ export class API extends Axios {
     fetchUser = async (id: TRAPI.User["id"]) => await this.get<TRAPI.User>(`/users/fetch?id=${id}`);
 
     /**
-     * Create a user.
-     * @param data User creation data.
-     */
-    /**
      * Fetch the signed-in member's own record.
      */
     fetchMe = async () => await this.get<TRAPI.User>("/users/me");
 
+    /**
+     * Create a user.
+     * @param data User creation data.
+     */
     createUser = async (data: CreateUserBody) =>
         await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/create", data);
 
