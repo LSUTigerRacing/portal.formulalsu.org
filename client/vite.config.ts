@@ -1,7 +1,7 @@
+import adapter from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
-import adapter from "svelte-adapter-bun-next";
 import { defineConfig, type ServerOptions, type UserConfig } from "vite";
 
 export default defineConfig(({ mode }) => {
