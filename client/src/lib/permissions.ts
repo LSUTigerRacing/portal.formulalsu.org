@@ -9,7 +9,7 @@ import { Role, Subsystem, type System } from "@/common/config/enums.ts";
  */
 type Member = Pick<TRAPI.User, "id" | "role" | "system" | "subsystem" | "canCreateProjects">;
 
-const systemOf = (subsystem: Subsystem): System =>
+export const systemOf = (subsystem: Subsystem): System =>
     (Object.entries(config.systems) as Array<[System, Subsystem[]]>).find(([, subsystems]) =>
         subsystems.includes(subsystem)
     )![0];
@@ -32,6 +32,10 @@ export const isLead = (me: Member): boolean => me.role === Role.SubsystemLead ||
 
 /** Leads and admins create projects by role. Admins can grant Members the right one by one. */
 export const canCreateProjects = (me: Member): boolean => me.role !== Role.Member || me.canCreateProjects;
+
+/** A project's creator, the leads of its area, and admins can edit or delete it and change its board's columns. */
+export const canManageProject = (me: Member, project: Pick<TRAPI.Project, "authorId" | "subsystem">): boolean =>
+    isAdmin(me) || project.authorId === me.id || leads(me, project.subsystem);
 
 /** Admins see every member, leads see their area's (read-only), everyone else only themselves. */
 export const canSeeRoster = (me: Member): boolean => isAdmin(me) || isLead(me);

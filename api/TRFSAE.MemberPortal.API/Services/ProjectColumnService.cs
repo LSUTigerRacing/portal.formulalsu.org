@@ -64,18 +64,29 @@ public class ProjectColumnService : IProjectColumnService
 
     public async Task CreateColumnAsync(int projectId, CreateColumnDto createDto)
     {
-        var columnId = Guid.NewGuid();
+        // New columns go just before the last one, which counts as "done". Added on the right, a new column would
+        // become the done column and leave finished tasks marked completed in one that no longer is.
+        var columns = await OrderedAsync(projectId);
+        var position = Math.Max(0, columns.Count - 1);
+        if (columns.LastOrDefault() is { } done)
+        {
+            // Renumber everything that's out of step: columns from before the position migration are all 0.
+            for (var i = 0; i < columns.Count; i++)
+            {
+                var target = columns[i] == done ? position + 1 : i;
+                if (columns[i].Position == target) continue;
+                columns[i].Position = target;
+                await _supabaseClient.From<ProjectColumnModel>().Update(columns[i]);
+            }
+        }
 
         var newColumn = new ProjectColumnModel
         {
-            Id = columnId,
+            Id = Guid.NewGuid(),
             ProjectId = projectId,
             Title = createDto.Title,
             Color = createDto.Color,
-            // New columns go on the right.
-            Position = await _supabaseClient.From<ProjectColumnModel>()
-                .Where(c => c.ProjectId == projectId)
-                .Count(Supabase.Postgrest.Constants.CountType.Exact)
+            Position = position
         };
 
         await _supabaseClient.From<ProjectColumnModel>().Insert(newColumn);
@@ -109,6 +120,24 @@ public class ProjectColumnService : IProjectColumnService
         return response.Models.Count > 0;
     }
 
-    public async Task DeleteColumnAsync(Guid id) =>
-        await _supabaseClient.From<ProjectColumnModel>().Where(x => x.Id == id).Delete();
+    // ponytail: check-then-delete, so a task added to the column in the same instant would go with it.
+    public async Task<string?> DeleteColumnAsync(ProjectColumnModel column)
+    {
+        var id = column.Id;
+        if ((await OrderedAsync(column.ProjectId)).Last().Id == id)
+            return "The last column holds finished tasks, so the board needs it.";
+        // Deleting a column deletes its tasks too, so it has to be emptied first.
+        if (await _supabaseClient.From<ProjectTaskModel>().Where(t => t.ColumnId == id).Count(Supabase.Postgrest.Constants.CountType.Exact) > 0)
+            return "Move or delete this column's tasks first.";
+        await _supabaseClient.From<ProjectColumnModel>().Where(c => c.Id == id).Delete();
+        return null;
+    }
+
+    /// <summary>The project's columns, left to right.</summary>
+    private async Task<List<ProjectColumnModel>> OrderedAsync(int projectId) =>
+        (await _supabaseClient.From<ProjectColumnModel>()
+            .Where(c => c.ProjectId == projectId)
+            .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Order(c => c.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
+            .Get()).Models;
 }

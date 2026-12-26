@@ -257,9 +257,9 @@ export namespace TRAPI {
         columnId: string;
         authorId: string;
         /**
-         * For now, expect `avatar` to be an empty string.
+         * Who the task is assigned to. Expect `avatar` to be an empty string.
          */
-        assignees?: Array<Record<"name" | "avatar", string>>;
+        assignees: ProjectUser[];
 
         title: string;
         description?: string;
@@ -269,6 +269,13 @@ export namespace TRAPI {
 
         createdAt: string;
         updatedAt: string;
+    }
+
+    /**
+     * An open task assigned to the signed-in member, shown on Home. `project` is the project's title.
+     */
+    interface MyTask extends Pick<ProjectTask, "id" | "title" | "projectId" | "deadline"> {
+        project: string;
     }
 
     type ProjectUser = Pick<User, "id" | "name" | "email" | "avatar">;

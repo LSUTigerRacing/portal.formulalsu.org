@@ -1,10 +1,8 @@
 <script lang="ts">
     import CircleCheck from "@lucide/svelte/icons/circle-check";
 
-    import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar";
-
     import DueLabel from "$lib/components/pages/dashboard/DueLabel.svelte";
-    import { initials } from "$lib/utils";
+    import AvatarStack from "$lib/components/pages/projects/AvatarStack.svelte";
 
     import { priorityTone } from "./helpers.ts";
 
@@ -25,16 +23,9 @@
         {/if}
         <span class="text-sm font-medium" class:text-muted-foreground={task.completed}>{task.title}</span>
     </span>
-    <span class="mt-3 flex items-center gap-2">
+    <span class="mt-3 flex flex-wrap items-center gap-2">
         <span class="rounded px-1.5 py-0.5 text-[11px] font-semibold {priorityTone[task.priority]}">{task.priority}</span>
         {#if task.deadline && !task.completed}<DueLabel date={task.deadline} />{/if}
-        <span class="ms-auto flex -space-x-1.5">
-            {#each task.assignees ?? [] as person (person.name)}
-                <Avatar class="size-6 ring-2 ring-card">
-                    <AvatarImage src={person.avatar} alt="" />
-                    <AvatarFallback class="text-[10px] font-semibold bg-accent text-accent-foreground" title={person.name}>{initials(person.name)}</AvatarFallback>
-                </Avatar>
-            {/each}
-        </span>
+        <span class="ms-auto"><AvatarStack people={task.assignees} /></span>
     </span>
 </button>

@@ -39,7 +39,9 @@ public class ProjectController : ControllerBase
         if (await PortalAccess.MemberAsync(User, _userService) is not { } me) return Forbid();
         if (!Permissions.CanCreateProjects(me))
             return StatusCode(StatusCodes.Status403Forbidden, "Only leads, admins, and members an admin has allowed can create projects.");
-        await _ProjectService.CreateProjectAsync(createDto, me.Id);
+        var (members, unknown) = await _ProjectService.FindMembersAsync(createDto.Members ?? []);
+        if (unknown is not null) return UnknownMember(unknown);
+        await _ProjectService.CreateProjectAsync(createDto, me.Id, members);
         return Ok();
     }
 
@@ -47,7 +49,13 @@ public class ProjectController : ControllerBase
     public async Task<IActionResult> UpdateProject([FromQuery] int id, UpdateProjectDto updateDto)
     {
         if (await ManageCheckAsync(id) is { } refused) return refused;
-        return await _ProjectService.UpdateProjectAsync(id, updateDto) ? Ok() : NotFound();
+        Guid[]? members = null;
+        if (updateDto.Members is not null)
+        {
+            (members, var unknown) = await _ProjectService.FindMembersAsync(updateDto.Members, id);
+            if (unknown is not null) return UnknownMember(unknown);
+        }
+        return await _ProjectService.UpdateProjectAsync(id, updateDto, members) ? Ok() : NotFound();
     }
 
     [HttpDelete("delete")]
@@ -60,6 +68,9 @@ public class ProjectController : ControllerBase
         await _audit.RecordAsync(User, "project.delete", $"project:{id}", before, null);
         return Ok();
     }
+
+    private BadRequestObjectResult UnknownMember(string email) =>
+        BadRequest($"{email} isn't a member yet. An admin has to add them on the Members page first.");
 
     /// <summary>Null if the caller may manage the project; otherwise the response to send.</summary>
     private async Task<IActionResult?> ManageCheckAsync(int id)

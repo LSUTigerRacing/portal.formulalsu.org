@@ -14,16 +14,27 @@ type CreateOrderBody = Pick<TRAPI.Order, "name" | "subsystem" | "deadline"> &
 type UpdateOrderBody = Partial<Pick<TRAPI.Order, "name" | "subsystem" | "deadline" | "notes" | "status">>;
 
 type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "startDate" | "deadline"> &
-    Partial<Pick<TRAPI.Project, "description" | "priority" | "status" | "onRoadmap">>;
+    Partial<Pick<TRAPI.Project, "description" | "priority" | "status" | "onRoadmap">> & {
+        /** Emails of everyone on the project. The creator is added to a new one either way. */
+        members?: string[];
+    };
 
 type ProjectColumnBody = Pick<TRAPI.ProjectColumn, "title" | "color">;
 
 type CreateProjectTaskBody = Pick<TRAPI.ProjectTask, "title"> &
-    Partial<Pick<TRAPI.ProjectTask, "description" | "priority" | "deadline">>;
+    Partial<Pick<TRAPI.ProjectTask, "description" | "priority" | "deadline">> & {
+        /** Member IDs. */
+        assignees?: string[];
+    };
 
 type UpdateProjectTaskBody = Partial<
     Pick<TRAPI.ProjectTask, "title" | "description" | "deadline" | "priority" | "completed" | "columnId">
->;
+> & {
+    /** Removes the due date (leaving `deadline` out keeps it). */
+    clearDeadline?: boolean;
+    /** Member IDs, replacing who was assigned. */
+    assignees?: string[];
+};
 
 type CreateUserBody = Pick<TRAPI.User, "name" | "email" | "role" | "sid" | "system" | "subsystem" | "gradYear"> &
     Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize" | "canCreateProjects">>;
@@ -46,8 +57,7 @@ type UpdateUserBody = Partial<
 >;
 
 type FetchProjectsResponse = Array<
-    Pick<TRAPI.Project, "id" | "title" | "priority" | "status" | "deadline" | "onRoadmap"> & {
-        users: Array<Pick<TRAPI.ProjectUser, "name" | "avatar">>;
+    Pick<TRAPI.Project, "id" | "title" | "subsystem" | "priority" | "status" | "deadline" | "onRoadmap" | "users"> & {
         progress: number;
     }
 >;
@@ -191,6 +201,11 @@ export class API extends Axios {
      */
     fetchProjectTasks = async (columnId: TRAPI.ProjectColumn["id"]) =>
         await this.get<TRAPI.ProjectTask[]>(`/projects/columns/tasks/list?columnId=${columnId}`);
+
+    /**
+     * Fetch the signed-in member's open tasks, across projects.
+     */
+    fetchMyTasks = async () => await this.get<TRAPI.MyTask[]>("/projects/columns/tasks/mine");
 
     /**
      * Create a project task.

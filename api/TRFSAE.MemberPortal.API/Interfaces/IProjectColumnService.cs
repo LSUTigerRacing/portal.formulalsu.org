@@ -12,5 +12,6 @@ public interface IProjectColumnService
     Task CreateColumnAsync(int projectId, CreateColumnDto createDto);
     /// <returns>False if the column doesn't exist.</returns>
     Task<bool> UpdateColumnAsync(Guid id, UpdateColumnDto updateDto);
-    Task DeleteColumnAsync(Guid id);
+    /// <returns>Why the column can't be deleted, or null once it's gone.</returns>
+    Task<string?> DeleteColumnAsync(ProjectColumnModel column);
 }

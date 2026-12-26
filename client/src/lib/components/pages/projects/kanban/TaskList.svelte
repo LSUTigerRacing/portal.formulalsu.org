@@ -35,7 +35,7 @@
                         </td>
                         <td class="px-4 py-2.5"><span class="rounded px-1.5 py-0.5 text-[11px] font-semibold {priorityTone[task.priority]}">{task.priority}</span></td>
                         <td class="px-4 py-2.5">{#if task.completed}<span class="text-xs text-muted-foreground">Done</span>{:else}<DueLabel date={task.deadline} />{/if}</td>
-                        <td class="px-4 py-2.5 text-muted-foreground">{task.assignees?.map(person => person.name).join(", ") || "Unassigned"}</td>
+                        <td class="px-4 py-2.5 text-muted-foreground">{task.assignees.map(person => person.name).join(", ") || "Unassigned"}</td>
                     </tr>
                 {/each}
             </tbody>

@@ -12,4 +12,6 @@ public class UpdateProjectDto
     public bool? OnRoadmap { get; set; }
     public DateTime? StartDate { get; set; }
     public DateTime? Deadline { get; set; }
+    /// <summary>Emails of everyone on the project, replacing who was. Null leaves them as they are.</summary>
+    public string[]? Members { get; set; }
 }

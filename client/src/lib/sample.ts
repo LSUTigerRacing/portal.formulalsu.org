@@ -260,11 +260,19 @@ export const sampleOrders: TRAPI.Order[] = [
     ])
 ];
 
+/** Emails as project members, for forms in sample mode. Addresses that aren't in the sample roster show as typed. */
+export const sampleMembers = (emails: string[]): TRAPI.ProjectUser[] =>
+    emails.map(email => {
+        const { id, name } = sampleUsers.find(u => u.email === email) ?? { id: email, name: email };
+        return { id, name, email, avatar: "" };
+    });
+
 /** `progress` is a percentage (0-100), matching the projects list endpoint. */
 export const sampleProjects = [
     {
         id: 1,
         title: "Accumulator",
+        subsystem: Subsystem.Battery,
         priority: ProjectPriority.High,
         status: ProjectStatus.Active,
         deadline: "2026-12-20",
@@ -275,6 +283,7 @@ export const sampleProjects = [
     {
         id: 2,
         title: "Front uprights",
+        subsystem: Subsystem.Suspension,
         priority: ProjectPriority.High,
         status: ProjectStatus.Active,
         deadline: "2027-01-10",
@@ -285,6 +294,7 @@ export const sampleProjects = [
     {
         id: 3,
         title: "VCU firmware",
+        subsystem: Subsystem.Embedded,
         priority: ProjectPriority.Medium,
         status: ProjectStatus.Active,
         deadline: "2027-01-25",
@@ -295,6 +305,7 @@ export const sampleProjects = [
     {
         id: 4,
         title: "Rear wing",
+        subsystem: Subsystem.Aerodynamics,
         priority: ProjectPriority.Medium,
         status: ProjectStatus.OnHold,
         deadline: "2027-02-15",
@@ -305,6 +316,7 @@ export const sampleProjects = [
     {
         id: 5,
         title: "Frame jig",
+        subsystem: Subsystem.Frame,
         priority: ProjectPriority.Low,
         status: ProjectStatus.Completed,
         deadline: "2026-11-01",
@@ -315,6 +327,7 @@ export const sampleProjects = [
     {
         id: 6,
         title: "Sponsor deck",
+        subsystem: Subsystem.PublicRelations,
         priority: ProjectPriority.Low,
         status: ProjectStatus.Draft,
         deadline: "2027-01-15",
@@ -322,7 +335,10 @@ export const sampleProjects = [
         progress: 0,
         users: []
     }
-].map(project => ({ ...project, users: project.users.map(({ name, avatar }) => ({ name, avatar })) }));
+].map(project => ({
+    ...project,
+    users: project.users.map(({ id, name, email, avatar }) => ({ id, name, email, avatar }))
+}));
 
 function task(
     id: string,
@@ -338,7 +354,7 @@ function task(
         projectId: 1,
         columnId,
         authorId: avery.id,
-        assignees: assignees.map(({ name, avatar }) => ({ name, avatar })),
+        assignees: assignees.map(({ id, name, email, avatar }) => ({ id, name, email, avatar })),
         title,
         priority,
         completed,
@@ -390,7 +406,7 @@ export const sampleColumns: TRAPI.ProjectColumn[] = [
 ];
 
 /** Tasks assigned to the signed-in user, across projects. */
-export const sampleMyTasks = [
+export const sampleMyTasks: TRAPI.MyTask[] = [
     { id: "t1", title: "Spot-weld module 4", project: "Accumulator", projectId: 1, deadline: "2026-12-17" },
     { id: "t4", title: "Wire cell voltage taps", project: "Accumulator", projectId: 1, deadline: "2026-12-18" },
     { id: "t5", title: "Thermistor placement drawing", project: "Accumulator", projectId: 1, deadline: undefined },

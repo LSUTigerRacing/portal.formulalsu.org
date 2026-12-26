@@ -11,6 +11,9 @@ public class ProjectSummaryDto
     [JsonPropertyName("title")]
     public string Title { get; set; } = null!;
     
+    [JsonPropertyName("subsystem")]
+    public Subsystem Subsystem { get; set; }
+
     [JsonPropertyName("priority")]
     public ProjectPriority Priority { get; set; }
 
