@@ -7,7 +7,8 @@ namespace TRFSAE.MemberPortal.API.Models;
 [Table("user")]
 public class UserModel : BaseModel
 {
-    [PrimaryKey("id")]
+    // True sends the ID on insert. The service picks it, then uses it for the rows that point here.
+    [PrimaryKey("id", true)]
     public  Guid Id { get; set; }
 
     [Column("name")]

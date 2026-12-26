@@ -48,6 +48,10 @@ builder.Services.AddSingleton(provider =>
     // Synchronously initialize the client
     client.InitializeAsync().GetAwaiter().GetResult();
 
+    // Off by default, and then every write with a role, status, priority or subsystem sends the C# enum's number,
+    // which Postgres refuses. Uses the names in Enums.cs.
+    client.Postgrest.Options.SerializeEnumsAsStrings = true;
+
     return client;
 });
 
@@ -91,7 +95,11 @@ builder.Services.AddSingleton(provider =>
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+    });
 
 // Member, project, and order lists are repetitive JSON, so they shrink a lot.
 builder.Services.AddResponseCompression();
@@ -157,4 +165,15 @@ sealed class JwksRetriever : IConfigurationRetriever<JsonWebKeySet>
 {
     public async Task<JsonWebKeySet> GetConfigurationAsync(string address, IDocumentRetriever retriever, CancellationToken cancel) =>
         new(await retriever.GetDocumentAsync(address, cancel));
+}
+
+/// <summary>
+/// Sends times in UTC whatever the server's time zone. Deadlines are midnight UTC and the client keeps only the day,
+/// so in Louisiana's time zone Jan 2 would go out as Jan 1, 6 PM and show a day early.
+/// </summary>
+sealed class UtcDateTimeConverter : JsonConverter<DateTime>
+{
+    public override DateTime Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.GetDateTime();
+    public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value);
 }

@@ -8,7 +8,8 @@ namespace TRFSAE.MemberPortal.API.Models;
 [Table("order")]
 public class OrderModel : BaseModel
 {
-    [PrimaryKey("id", false)]
+    // True sends the ID on insert. The service picks it, then uses it for the rows that point here.
+    [PrimaryKey("id", true)]
     public Guid Id { get; set; }
 
     [Column("requesterId")]
