@@ -10,10 +10,8 @@ export const Project = pgTable.withRLS(
     "project",
     t => ({
         id: t.serial().primaryKey(),
-        authorId: t
-            .uuid()
-            .notNull()
-            .references(() => User.id, { onDelete: "cascade" }),
+        /** Null once the creator is removed from the team: their work stays. */
+        authorId: t.uuid().references(() => User.id, { onDelete: "set null" }),
 
         title: t.text().notNull().default("Untitled"),
         description: t.text(),
@@ -60,10 +58,8 @@ export const ProjectTask = pgTable.withRLS(
             .uuid()
             .notNull()
             .references(() => ProjectColumn.id, { onDelete: "cascade" }),
-        authorId: t
-            .uuid()
-            .notNull()
-            .references(() => User.id, { onDelete: "cascade" }),
+        /** Null once the creator is removed from the team: their work stays. */
+        authorId: t.uuid().references(() => User.id, { onDelete: "set null" }),
 
         title: t.text().notNull().default("Untitled"),
         description: t.text(),

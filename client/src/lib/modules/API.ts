@@ -287,6 +287,18 @@ export class API extends Axios {
         await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/create", data);
 
     /**
+     * The archived member with this email, or "" if there's none (the API answers 204).
+     */
+    fetchArchivedUser = async (email: string) =>
+        await this.get<TRAPI.User | "">("/users/archived", { params: { email } });
+
+    /**
+     * Put the archived member with this email back on the team, with these details.
+     */
+    restoreUser = async (data: CreateUserBody) =>
+        await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/restore", data);
+
+    /**
      * Update a user.
      * @param id The user ID.
      * @param data Data to upsert.

@@ -48,9 +48,35 @@ public class UserController : ControllerBase
     {
         var me = (await PortalAccess.MemberAsync(User, _userService))!;
         if (!Permissions.CanAssignRole(me, model.Role)) return RoleRefused();
-        await _userService.CreateUserAsync(model, me.Email);
+        try
+        {
+            await _userService.CreateUserAsync(model, me.Email);
+        }
+        catch (Supabase.Postgrest.Exceptions.PostgrestException e) when (e.Message.Contains("23505")) // unique violation: the email
+        {
+            return Conflict("That email already has a member record. If they were on the team before, it's archived.");
+        }
         var created = await _userService.GetUserByEmailAsync(model.Email);
         await _audit.RecordAsync(User, "member.create", $"member:{created?.Id}", null, created);
+        return Ok();
+    }
+
+    /// <summary>The archived member with this email, so an admin can check who they are before restoring them. Empty (204) if there's none.</summary>
+    [HttpGet("archived")]
+    [Authorize(Policy = PortalAccess.AdminPolicy)]
+    public async Task<IActionResult> GetArchivedUserAsync([FromQuery] string email) =>
+        Ok(await _userService.GetArchivedUserAsync(email));
+
+    /// <summary>Puts an archived member back on the team, with the details sent. Adding a member never does this on its own.</summary>
+    [HttpPost("restore")]
+    [Authorize(Policy = PortalAccess.AdminPolicy)]
+    public async Task<IActionResult> RestoreUserAsync(CreateUserDto model)
+    {
+        var me = (await PortalAccess.MemberAsync(User, _userService))!;
+        if (await _userService.GetArchivedUserAsync(model.Email) is not { } target) return NotFound();
+        if (!Permissions.CanAssignRole(me, model.Role) || !Permissions.CanAssignRole(me, target.Role)) return RoleRefused();
+        await _userService.RestoreUserAsync(target.Id, model, me.Email);
+        await _audit.RecordAsync(User, "member.restore", $"member:{target.Id}", target, await _userService.GetUserAsync(target.Id));
         return Ok();
     }
 
@@ -94,8 +120,8 @@ public class UserController : ControllerBase
         if (target.Role == Role.SuperAdmin && await IsLastSuperadminAsync(target))
             return BadRequest("There has to be at least one Superadmin. Make someone else a Superadmin first.");
 
-        await _userService.DeleteUserAsync(id);
-        await _audit.RecordAsync(User, "member.delete", $"member:{id}", target, null);
+        var archived = await _userService.RemoveUserAsync(id);
+        await _audit.RecordAsync(User, archived ? "member.archive" : "member.delete", $"member:{id}", target, null);
         return Ok();
     }
 

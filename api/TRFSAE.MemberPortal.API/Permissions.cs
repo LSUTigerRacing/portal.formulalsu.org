@@ -46,7 +46,7 @@ public static class Permissions
     public static bool CanCreateProjects(UserDetailDto me) => me.Role != Role.Member || me.CanCreateProjects;
 
     /// <summary>A project's creator, the leads of its area, and admins can change or delete it and its board's columns.</summary>
-    public static bool CanManageProject(UserDetailDto me, Guid authorId, Subsystem subsystem) =>
+    public static bool CanManageProject(UserDetailDto me, Guid? authorId, Subsystem subsystem) =>
         IsAdmin(me) || authorId == me.Id || Leads(me, subsystem);
 
     /// <summary>Everyone sees their own orders. Leads see their area's. Finance and admins see all.</summary>

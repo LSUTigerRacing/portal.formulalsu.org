@@ -18,7 +18,7 @@ public class ProjectTaskModel : BaseModel
     public Guid ColumnId { get; set; }
 
     [Column("authorId")]
-    public Guid AuthorId { get; set; }
+    public Guid? AuthorId { get; set; }
 
     [Column("title")]
     public string Title { get; set; } = null!;

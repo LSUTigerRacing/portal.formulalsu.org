@@ -15,6 +15,8 @@
     import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "$lib/components/ui/sheet";
     import { Switch } from "$lib/components/ui/switch";
 
+    import MemberDialog from "./MemberDialog.svelte";
+
     import { page } from "$app/state";
     import { canAssignRole, isAdmin } from "$lib/permissions";
 
@@ -34,6 +36,7 @@
     const editable = $derived(Boolean(user) && isAdmin(me) && (user!.id === me.id || canAssignRole(me, user!.role)));
     const removable = $derived(Boolean(user) && isAdmin(me) && user!.id !== me.id && canAssignRole(me, user!.role));
 
+    let editing = $state(false);
     let confirmRemove = $state(false);
     // The switches and role picker change on click. If the save fails, redraw them from `user`, which didn't change.
     let redraw = $state(0);
@@ -56,6 +59,7 @@
                     <div><dt class="text-muted-foreground">Class of</dt><dd class="font-medium tabular-nums">{user.gradYear}</dd></div>
                     <div><dt class="text-muted-foreground">Shirt size</dt><dd class="font-medium">{user.shirtSize ?? "Not set"}</dd></div>
                 </dl>
+                {#if editable}<Button variant="outline" class="w-fit" onclick={() => (editing = true)}>Edit details</Button>{/if}
 
                 {#key redraw}
                     <div class="grid gap-2">
@@ -108,11 +112,20 @@
     </SheetContent>
 </Sheet>
 
+<MemberDialog
+    open={editing}
+    {user}
+    onClose={() => (editing = false)}
+    onSubmit={async ({ name, email, sid, system, subsystem, gradYear }) => {
+        if (user && (await onUpdate(user, { name, email, sid, system, subsystem, gradYear }, `Saved ${name}'s details`))) editing = false;
+    }}
+/>
+
 <AlertDialog bind:open={confirmRemove}>
     <AlertDialogContent>
         <AlertDialogHeader>
             <AlertDialogTitle>Remove {user?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>They lose access to the portal and every team app, and their projects, tasks, and order reviews are deleted. This can't be undone.</AlertDialogDescription>
+            <AlertDialogDescription>They lose access to the portal and every team app, and come off the roster and their projects. Projects and tasks they created stay. Their record is deleted, or archived if they've filed orders. This can't be undone.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
             <AlertDialogCancel>Keep member</AlertDialogCancel>

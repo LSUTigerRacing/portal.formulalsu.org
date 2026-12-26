@@ -26,8 +26,8 @@ export const User = pgTable.withRLS("user", t => ({
      */
     canCreateProjects: t.boolean().notNull().default(false),
     /**
-     * Set when season rollover archives a graduate. Archived members keep their record and the role they held,
-     * but leave the roster and lose team-app access (except the wiki).
+     * Set when season rollover archives a graduate, or when someone who has filed orders is removed. Archived members
+     * keep their record and the role they held, but leave the roster and lose team-app access (graduates keep the wiki).
      */
     archivedAt: t.timestamp({ withTimezone: true }),
 

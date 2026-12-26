@@ -46,6 +46,10 @@ public class UserDetailDto
     [JsonPropertyName("updatedAt")]
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>When they left the team, or null for current members.</summary>
+    [JsonPropertyName("archivedAt")]
+    public DateTime? ArchivedAt { get; set; }
+
     /// <summary>Lets a Member create projects (leads and admins can by role).</summary>
     [JsonPropertyName("canCreateProjects")]
     public bool CanCreateProjects { get; set; }
@@ -64,6 +68,7 @@ public class UserDetailDto
         HazingStatus = u.HazingStatus,
         FeeStatus = u.FeeStatus,
         CanCreateProjects = u.CanCreateProjects,
+        ArchivedAt = u.ArchivedAt,
         CreatedAt = u.CreatedAt,
         UpdatedAt = u.UpdatedAt
     };

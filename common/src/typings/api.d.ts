@@ -80,6 +80,8 @@ export namespace TRAPI {
          * Lets a Member create projects. Leads and admins can by role.
          */
         canCreateProjects: boolean;
+        /** When they left the team. Null for current members. */
+        archivedAt?: string | null;
         /**
          * Timestamp at which the user was created.
          */
@@ -221,7 +223,8 @@ export namespace TRAPI {
 
     interface Project {
         id: number;
-        authorId: string;
+        /** Null once the creator is removed from the team. */
+        authorId: string | null;
         title: string;
         description?: string;
         subsystem: Subsystem;
@@ -255,7 +258,8 @@ export namespace TRAPI {
         id: string;
         projectId: number;
         columnId: string;
-        authorId: string;
+        /** Null once the creator is removed from the team. */
+        authorId: string | null;
         /**
          * Who the task is assigned to. Expect `avatar` to be an empty string.
          */

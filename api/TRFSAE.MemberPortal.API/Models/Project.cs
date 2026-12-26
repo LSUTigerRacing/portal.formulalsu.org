@@ -11,7 +11,7 @@ public class ProjectModel : BaseModel
     public int? Id { get; set; }
 
     [Column("authorId")]
-    public Guid AuthorId { get; set; }
+    public Guid? AuthorId { get; set; }
 
     [Column("title")]
     public string Title { get; set; } = "Untitled";

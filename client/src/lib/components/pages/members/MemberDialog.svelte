@@ -15,8 +15,10 @@
 
     type NewUser = Omit<TRAPI.User, "id" | "avatar" | "createdAt" | "updatedAt">;
 
-    const { open, onClose, onSubmit }: {
+    /** Adds a member, or edits `user`'s details when it's given. Role, dues and paperwork are on the member sheet. */
+    const { open, user, onClose, onSubmit }: {
         open: boolean
+        user?: TRAPI.User
         onClose: () => void
         onSubmit: (user: NewUser) => Promise<void>
     } = $props();
@@ -42,8 +44,8 @@
 
     $effect.pre(() => {
         if (open) {
-            draft = blank();
-            sid = "";
+            draft = user ? { ...user } : blank();
+            sid = user ? String(user.sid) : "";
         }
     });
 
@@ -66,11 +68,11 @@
 </script>
 
 <Dialog {open} onOpenChange={isOpen => !isOpen && onClose()}>
-    <DialogContent class="sm:max-w-lg">
+    <DialogContent class="sm:max-w-lg max-h-[90dvh] overflow-y-auto">
         <form onsubmit={submit} class="grid gap-5">
             <DialogHeader>
-                <DialogTitle>Add member</DialogTitle>
-                <DialogDescription>Adding them also lets them sign in to the portal with this email. Give them other team apps on App access.</DialogDescription>
+                <DialogTitle>{user ? "Edit details" : "Add member"}</DialogTitle>
+                <DialogDescription>{user ? "They sign in with this email, so changing it moves their team app access to the new one." : "Adding them also lets them sign in to the portal with this email. Give them other team apps on App access."}</DialogDescription>
             </DialogHeader>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2 sm:col-span-2">
@@ -83,7 +85,7 @@
                 </div>
                 <div class="grid gap-2">
                     <Label for="new-sid">Student ID (89 number)</Label>
-                    <Input id="new-sid" type="text" inputmode="numeric" pattern="89[0-9]{7}" title="9 digits starting with 89" bind:value={sid} required />
+                    <Input id="new-sid" type="text" inputmode="numeric" pattern={"89[0-9]{7}"} title="9 digits starting with 89" bind:value={sid} required />
                 </div>
                 <div class="grid gap-2">
                     <Label for="new-system">System</Label>
@@ -101,14 +103,14 @@
                         {/each}
                     </NativeSelect>
                 </div>
-                <div class="grid gap-2">
+                {#if !user}<div class="grid gap-2">
                     <Label for="new-role">Role</Label>
                     <NativeSelect id="new-role" class="w-full" bind:value={draft.role}>
                         {#each Object.values(Role).filter(r => canAssignRole(page.data.me, r)) as r (r)}
                             <NativeSelectOption value={r}>{r}</NativeSelectOption>
                         {/each}
                     </NativeSelect>
-                </div>
+                </div>{/if}
                 <div class="grid gap-2">
                     <Label for="new-grad">Graduation year</Label>
                     <Input id="new-grad" type="number" min={2020} max={2040} bind:value={draft.gradYear} required />
@@ -116,7 +118,7 @@
             </div>
             <DialogFooter>
                 <Button type="button" variant="outline" onclick={onClose}>Cancel</Button>
-                <Button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add member"}</Button>
+                <Button type="submit" disabled={submitting}>{submitting ? "Saving…" : user ? "Save changes" : "Add member"}</Button>
             </DialogFooter>
         </form>
     </DialogContent>

@@ -35,17 +35,28 @@ public class UserService : IUserService
         return response is null ? null : UserDetailDto.From(response);
     }
 
-    public async Task<UserDetailDto?> GetUserByEmailAsync(string email)
+    /// <summary>The current member with this email. Archived members don't count: they'd keep their role's powers until their token expires.</summary>
+    public async Task<UserDetailDto?> GetUserByEmailAsync(string email) =>
+        await FindByEmailAsync(email) is { ArchivedAt: null } user ? UserDetailDto.From(user) : null;
+
+    public async Task<UserDetailDto?> GetArchivedUserAsync(string email) =>
+        await FindByEmailAsync(email) is { ArchivedAt: not null } user ? UserDetailDto.From(user) : null;
+
+    private async Task<UserModel?> FindByEmailAsync(string email)
     {
         // Case-insensitive, since the user table may hold mixed case. Escape LIKE wildcards: `_` is common in emails.
-        var pattern = email.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
-        var response = await _supabaseClient
-          .From<UserModel>()
-          .Filter("email", Supabase.Postgrest.Constants.Operator.ILike, pattern)
-          .Single();
-
-        return response is null ? null : UserDetailDto.From(response);
+        var pattern = email.Trim().Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+        return await _supabaseClient
+            .From<UserModel>()
+            .Filter("email", Supabase.Postgrest.Constants.Operator.ILike, pattern)
+            .Single();
     }
+
+    /// <summary>Lets them sign in to the portal. If they already can, their level is left as it is.</summary>
+    private async Task GrantPortalAsync(string email, string grantedBy) =>
+        await _supabaseClient.From<AccessModel>().Upsert(
+            new AccessModel { Email = email.ToLowerInvariant(), App = AccessModel.Portal, GrantedBy = grantedBy },
+            new Supabase.Postgrest.QueryOptions { DuplicateResolution = Supabase.Postgrest.QueryOptions.DuplicateResolutionType.IgnoreDuplicates });
 
     /// <summary>
     /// Adds the member record and lets them sign in to the portal, so adding someone is one step. If they already
@@ -75,9 +86,7 @@ public class UserService : IUserService
         await _supabaseClient.From<UserModel>().Insert(newUser);
         try
         {
-            await _supabaseClient.From<AccessModel>().Upsert(
-                new AccessModel { Email = createDto.Email.ToLowerInvariant(), App = AccessModel.Portal, GrantedBy = grantedBy },
-                new Supabase.Postgrest.QueryOptions { DuplicateResolution = Supabase.Postgrest.QueryOptions.DuplicateResolutionType.IgnoreDuplicates });
+            await GrantPortalAsync(createDto.Email, grantedBy);
         }
         catch
         {
@@ -87,6 +96,29 @@ public class UserService : IUserService
         }
     }
 
+    /// <summary>
+    /// Puts an archived member back on the team with new details. Dues, certificate and the project permission start
+    /// over, since they may be from an old season. Their shirt size stays.
+    /// </summary>
+    public async Task RestoreUserAsync(Guid id, CreateUserDto details, string grantedBy)
+    {
+        // The record comes last: until then they're still archived, so if a step fails, restoring again finishes the job.
+        await GrantPortalAsync(details.Email, grantedBy);
+        await _supabaseClient.From<UserModel>()
+            .Where(u => u.Id == id)
+            .Set(u => u.Name, details.Name)
+            .Set(u => u.Email, details.Email)
+            .Set(u => u.StudentId, details.StudentId)
+            .Set(u => u.Role, details.Role)
+            .Set(u => u.System, details.System)
+            .Set(u => u.Subsystem, details.Subsystem)
+            .Set(u => u.GradYear, details.GradYear)
+            .Set(u => u.FeeStatus, false)
+            .Set(u => u.HazingStatus, false)
+            .Set(u => u.CanCreateProjects, false)
+            .Set(u => u.ArchivedAt!, null)
+            .Update();
+    }
 
     public async Task<bool> UpdateUserAsync(Guid id, UserUpdateDto updateDto)
     {
@@ -168,13 +200,32 @@ public class UserService : IUserService
         return true;
     }
 
-    /// <summary>Removes the member record and every team-app access they had: they've left the team.</summary>
-    public async Task DeleteUserAsync(Guid id)
+    /// <summary>
+    /// Takes someone off the team: they lose every team app and their member record. Projects and tasks they created
+    /// stay, with no author (the foreign keys are ON DELETE SET NULL). Someone who has filed orders is archived
+    /// instead, since the order history needs its requester.
+    /// </summary>
+    /// <returns>True if they were archived rather than deleted.</returns>
+    public async Task<bool> RemoveUserAsync(Guid id)
     {
         var user = await _supabaseClient.From<UserModel>().Where(x => x.Id == id).Single();
-        if (user is null) return;
-        await _supabaseClient.From<UserModel>().Where(x => x.Id == id).Delete();
+        if (user is null) return false;
         var email = user.Email.ToLowerInvariant();
+
+        var orders = await _supabaseClient.From<OrderModel>().Where(o => o.RequesterId == id).Limit(1).Get();
+        if (orders.Models.Count == 0)
+        {
+            await _supabaseClient.From<UserModel>().Where(x => x.Id == id).Delete();
+            await _supabaseClient.From<AccessModel>().Where(a => a.Email == email).Delete();
+            return false;
+        }
+
+        // Clear what deleting the record would have cascaded to. Archiving comes last: until then they're still on
+        // the roster, so if a step fails, removing them again finishes the job.
+        await _supabaseClient.From<ProjectTaskUserModel>().Where(l => l.UserId == id).Delete();
+        await _supabaseClient.From<ProjectUserModel>().Where(l => l.UserId == id).Delete();
         await _supabaseClient.From<AccessModel>().Where(a => a.Email == email).Delete();
+        await _supabaseClient.From<UserModel>().Where(u => u.Id == id).Set(u => u.ArchivedAt!, DateTime.UtcNow).Update();
+        return true;
     }
 }

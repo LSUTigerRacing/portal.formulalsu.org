@@ -9,7 +9,7 @@ public class ProjectDetailDto
     public int Id { get; set; }
 
     [JsonPropertyName("authorId")]
-    public Guid AuthorId { get; set; }
+    public Guid? AuthorId { get; set; }
 
     [JsonPropertyName("title")]
     public string Title { get; set; } = null!;

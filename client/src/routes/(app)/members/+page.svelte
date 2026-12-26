@@ -8,8 +8,9 @@
     import { NativeSelect, NativeSelectOption } from "$lib/components/ui/native-select";
 
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
-    import AddMemberDialog from "$lib/components/pages/members/AddMemberDialog.svelte";
+    import MemberDialog from "$lib/components/pages/members/MemberDialog.svelte";
     import MemberSheet from "$lib/components/pages/members/MemberSheet.svelte";
+    import RestoreDialog from "$lib/components/pages/members/RestoreDialog.svelte";
 
     import { api } from "$lib/modules/API";
     import { isAdmin } from "$lib/permissions";
@@ -19,6 +20,8 @@
     import { System } from "@/common/config/enums.ts";
 
     import type { TRAPI } from "@/common/typings/api.ts";
+
+    type NewUser = Omit<TRAPI.User, "id" | "avatar" | "createdAt" | "updatedAt">;
 
     const { data } = $props();
 
@@ -38,6 +41,8 @@
     let query = $state("");
     let openId = $state<string>();
     let adding = $state(false);
+    /** Set while asking whether to restore the archived record behind the email being added. */
+    let returning = $state<{ archived: TRAPI.User, details: NewUser }>();
 
     const visible = $derived(
         users
@@ -57,7 +62,13 @@
         if (await change(() => api.deleteUser(user.id), () => (users = users.filter(u => u.id !== user.id)), `Removed ${user.name}`)) openId = undefined;
     }
 
-    async function add(user: Omit<TRAPI.User, "id" | "avatar" | "createdAt" | "updatedAt">): Promise<void> {
+    async function add(user: NewUser): Promise<void> {
+        // If this lookup fails, carry on: the API refuses to add an archived email, so nobody is restored unasked.
+        const archived = data.sample ? "" : await api.fetchArchivedUser(user.email).then(res => res.data, () => "" as const);
+        if (archived) {
+            returning = { archived, details: user };
+            return;
+        }
         const now = new Date().toISOString();
         const saved = await change(
             async () => {
@@ -69,6 +80,21 @@
                 if (data.sample) users.push({ ...user, id: crypto.randomUUID(), avatar: "", createdAt: now, updatedAt: now });
             },
             `Added ${user.name}`
+        );
+        if (saved) adding = false;
+    }
+
+    async function restore(): Promise<void> {
+        if (!returning) return;
+        const { details } = returning;
+        returning = undefined;
+        const saved = await change(
+            async () => {
+                await api.restoreUser(details);
+                await invalidateAll();
+            },
+            () => {},
+            `Restored ${details.name}`
         );
         if (saved) adding = false;
     }
@@ -84,7 +110,7 @@
     {/snippet}
 </PageHeader>
 
-<div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
+<div class="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between mb-4">
     <div role="group" aria-label="Filter members" class="flex flex-wrap gap-1">
         {#each views as v, i (v.label)}
             <button
@@ -102,17 +128,19 @@
             </button>
         {/each}
     </div>
-    <div class="flex flex-col sm:flex-row gap-2">
-        <NativeSelect aria-label="System" bind:value={system} class="bg-card min-w-40">
-            <NativeSelectOption value="">All systems</NativeSelectOption>
-            {#each Object.values(System) as s (s)}
-                <NativeSelectOption value={s}>{s}</NativeSelectOption>
-            {/each}
-        </NativeSelect>
-        <label class="relative sm:w-64">
+    <div class="flex flex-col @lg:flex-row gap-2">
+        <div class="shrink-0 @lg:w-40">
+            <NativeSelect aria-label="System" bind:value={system} class="bg-card">
+                <NativeSelectOption value="">All systems</NativeSelectOption>
+                {#each Object.values(System) as s (s)}
+                    <NativeSelectOption value={s}>{s}</NativeSelectOption>
+                {/each}
+            </NativeSelect>
+        </div>
+        <label class="relative @lg:w-64">
             <span class="sr-only">Search members</span>
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
-            <Input class="ps-9 bg-card" type="search" placeholder="Search name, email, subsystem" bind:value={query} autocomplete="off" />
+            <Input class="ps-9 bg-card" type="search" placeholder="Search members" bind:value={query} autocomplete="off" />
         </label>
     </div>
 </div>
@@ -123,9 +151,9 @@
             <thead class="text-left text-muted-foreground">
                 <tr class="border-b">
                     <th scope="col" class="font-medium px-4 py-2.5">Name</th>
-                    <th scope="col" class="font-medium px-4 py-2.5 hidden md:table-cell">Subsystem</th>
-                    <th scope="col" class="font-medium px-4 py-2.5 hidden lg:table-cell">Role</th>
-                    <th scope="col" class="font-medium px-4 py-2.5 hidden sm:table-cell">Class of</th>
+                    <th scope="col" class="font-medium px-4 py-2.5 hidden @2xl:table-cell">Subsystem</th>
+                    <th scope="col" class="font-medium px-4 py-2.5 hidden @3xl:table-cell">Role</th>
+                    <th scope="col" class="font-medium px-4 py-2.5 hidden @lg:table-cell">Class of</th>
                     <th scope="col" class="font-medium px-4 py-2.5">Dues</th>
                     <th scope="col" class="font-medium px-4 py-2.5">Certificate</th>
                 </tr>
@@ -145,9 +173,9 @@
                                 </span>
                             </span>
                         </td>
-                        <td class="px-4 py-2.5 hidden md:table-cell">{user.subsystem}<span class="block text-xs text-muted-foreground">{user.system}</span></td>
-                        <td class="px-4 py-2.5 hidden lg:table-cell">{user.role}</td>
-                        <td class="px-4 py-2.5 hidden sm:table-cell tabular-nums">{user.gradYear}</td>
+                        <td class="px-4 py-2.5 hidden @2xl:table-cell">{user.subsystem}<span class="block text-xs text-muted-foreground">{user.system}</span></td>
+                        <td class="px-4 py-2.5 hidden @3xl:table-cell">{user.role}</td>
+                        <td class="px-4 py-2.5 hidden @lg:table-cell tabular-nums">{user.gradYear}</td>
                         <td class="px-4 py-2.5">
                             <span class="text-xs font-semibold" class:text-go={user.feeStatus} class:text-caution={!user.feeStatus}>{user.feeStatus ? "Paid" : "Unpaid"}</span>
                         </td>
@@ -167,4 +195,5 @@
 {/if}
 
 <MemberSheet user={openUser} onClose={() => (openId = undefined)} onUpdate={update} onRemove={remove} />
-<AddMemberDialog open={adding} onClose={() => (adding = false)} onSubmit={add} />
+<MemberDialog open={adding} onClose={() => (adding = false)} onSubmit={add} />
+<RestoreDialog archived={returning?.archived} onCancel={() => (returning = undefined)} onRestore={restore} />

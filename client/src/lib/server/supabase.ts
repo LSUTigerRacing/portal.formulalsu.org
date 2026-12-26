@@ -23,6 +23,7 @@ export async function isSuperadmin(email: string): Promise<boolean> {
         .from("user")
         .select("role")
         .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+        .is("archivedAt", null)
         .maybeSingle();
     return data?.role === "Superadmin";
 }
