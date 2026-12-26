@@ -136,7 +136,7 @@
     {/snippet}
 </PageHeader>
 
-<div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
+<div class="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between mb-4">
     <div role="group" aria-label="Filter by stage" class="flex flex-wrap gap-1">
         {#each stages as s, i (s.label)}
             <button
@@ -154,7 +154,7 @@
             </button>
         {/each}
     </div>
-    <label class="relative lg:w-72">
+    <label class="relative @3xl:w-72">
         <span class="sr-only">Search orders</span>
         <Search class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
         <Input class="ps-9 bg-card" type="search" placeholder="Search part, ID, or person" bind:value={query} autocomplete="off" />
@@ -167,11 +167,11 @@
             <thead class="text-left text-muted-foreground">
                 <tr class="border-b">
                     <th scope="col" class="font-medium px-4 py-2.5">Order</th>
-                    <th scope="col" class="font-medium px-4 py-2.5 hidden xl:table-cell">Requested by</th>
+                    <th scope="col" class="font-medium px-4 py-2.5 hidden @4xl:table-cell">Requested by</th>
                     <th scope="col" class="font-medium px-4 py-2.5 text-end">Total</th>
-                    <th scope="col" class="font-medium px-4 py-2.5 hidden xl:table-cell">Reviews</th>
+                    <th scope="col" class="font-medium px-4 py-2.5 hidden @4xl:table-cell">Reviews</th>
                     <th scope="col" class="font-medium px-4 py-2.5">Status</th>
-                    <th scope="col" class="font-medium px-4 py-2.5 hidden sm:table-cell">Needed by</th>
+                    <th scope="col" class="font-medium px-4 py-2.5 hidden @lg:table-cell">Needed by</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -182,11 +182,11 @@
                             <a href="?id={order.id}" class="font-semibold hover:underline underline-offset-4 rounded-sm" onclick={event => { event.preventDefault(); event.stopPropagation(); setParam("id", order.id); }}>{order.name}</a>
                             <span class="block text-xs text-muted-foreground tabular-nums">{order.orderId}, {order.subsystem}</span>
                         </td>
-                        <td class="px-4 py-3 hidden xl:table-cell">{order.requester.displayName}</td>
+                        <td class="px-4 py-3 hidden @4xl:table-cell">{order.requester.displayName}</td>
                         <td class="px-4 py-3 text-end font-semibold tabular-nums">{formatMoney(order.price)}</td>
-                        <td class="px-4 py-3 hidden xl:table-cell"><ReviewMeter reviews={order.reviews} /></td>
+                        <td class="px-4 py-3 hidden @4xl:table-cell"><ReviewMeter reviews={order.reviews} /></td>
                         <td class="px-4 py-3"><OrderStatusBadge status={order.status} /></td>
-                        <td class="px-4 py-3 hidden sm:table-cell">
+                        <td class="px-4 py-3 hidden @lg:table-cell">
                             {#if order.status === OrderStatus.Pending || order.status === OrderStatus.Approved}
                                 <DueLabel date={order.deadline} />
                             {:else}

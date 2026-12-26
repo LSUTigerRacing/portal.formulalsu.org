@@ -76,7 +76,7 @@
     {#each phases as phase, i (`${phase.name}-${phase.start}`)}
         {@const state = states[phase.name] ?? "upcoming"}
         <li
-            class="rounded-lg border bg-card p-5 md:p-6"
+            class="rounded-lg border bg-card p-5 @2xl:p-6"
             class:border-secondary={state === "current"}
             class:border-2={state === "current"}
             aria-current={state === "current" ? "step" : undefined}
@@ -93,7 +93,7 @@
             <p class="mt-1 text-muted-foreground">{phase.summary}</p>
 
             {#if phase.milestones.length}
-                <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="{phase.name} milestones">
+                <ul class="mt-4 grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3" aria-label="{phase.name} milestones">
                     {#each phase.milestones as milestone (`${milestone.title}-${milestone.date}`)}
                         <li class="flex items-center gap-3 rounded-md bg-muted/60 px-3 py-2">
                             {#if editor}

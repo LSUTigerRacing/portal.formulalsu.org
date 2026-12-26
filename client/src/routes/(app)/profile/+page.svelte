@@ -57,8 +57,8 @@
     {/snippet}
 </PageHeader>
 
-<div class="grid gap-8 lg:grid-cols-5">
-    <section aria-label="Your details" class="lg:col-span-3 rounded-lg border bg-card p-6">
+<div class="grid gap-8 @3xl:grid-cols-5">
+    <section aria-label="Your details" class="@3xl:col-span-3 rounded-lg border bg-card p-6">
         <div class="flex items-center gap-4">
             <Avatar class="size-16">
                 <AvatarImage src={me.avatar} alt="" />
@@ -79,7 +79,7 @@
         </dl>
     </section>
 
-    <section aria-labelledby="checklist-heading" class="lg:col-span-2">
+    <section aria-labelledby="checklist-heading" class="@3xl:col-span-2">
         <h2 id="checklist-heading" class="text-lg font-semibold">Membership checklist</h2>
         <p class="text-sm text-muted-foreground mb-3">
             {remaining ? `${remaining} ${remaining === 1 ? "item needs" : "items need"} your attention.` : "You're all set for the season."}

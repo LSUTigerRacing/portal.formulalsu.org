@@ -41,7 +41,7 @@
 </script>
 
 <Dialog {open} onOpenChange={isOpen => !isOpen && onClose()}>
-    <DialogContent class="sm:max-w-lg">
+    <DialogContent class="sm:max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
             <DialogTitle>Start a new season</DialogTitle>
             <DialogDescription>This closes {current.name}. It can't be undone from the portal.</DialogDescription>

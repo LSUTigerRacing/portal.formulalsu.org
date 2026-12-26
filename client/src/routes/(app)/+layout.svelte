@@ -21,8 +21,9 @@
     <AppSidebar />
     <SidebarInset class="bg-background min-w-0">
         <MobileHeader />
-        <div class="w-full max-w-6xl px-4 py-6 md:px-10 md:py-10">
-            {@render children()}
+        <div class="w-full max-w-7xl mx-auto px-4 py-6 md:px-10 md:py-10">
+            <!-- Pages size themselves with @lg:/@2xl:/@3xl:, which measure this box. sm:/md:/lg: measure the window, and the sidebar takes 16rem of it. -->
+            <div class="@container">{@render children()}</div>
         </div>
     </SidebarInset>
 </SidebarProvider>
