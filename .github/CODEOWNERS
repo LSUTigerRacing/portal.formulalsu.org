@@ -5,7 +5,7 @@
 # when a pull request is made which modifies any of the specified files.
 
 # Global owners.
-* @liangricky7 @DamienVesper
+* @liangricky7
 
 # API.
 /api/ @liangricky7
