@@ -1,0 +1,19 @@
+# The only thing that answers from outside. Same split as the dev server's proxy in client/vite.config.ts.
+{
+	# No HTTP/3: it needs a UDP port, and Cloudflare doesn't use it to reach servers.
+	servers {
+		protocols h1 h2
+	}
+}
+
+portal.formulalsu.org {
+	# Cloudflare Origin CA certificate: trusted by Cloudflare, not by browsers.
+	tls /certs/origin.pem /certs/origin.key
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy client:3000
+	}
+}

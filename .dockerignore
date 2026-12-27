@@ -1,0 +1,10 @@
+# What never goes into an image. The .env files matter most: the API reads one from its own folder on startup.
+**/.env
+**/.env.*
+.git
+.claude
+**/node_modules
+**/build
+**/.svelte-kit
+**/bin
+**/obj

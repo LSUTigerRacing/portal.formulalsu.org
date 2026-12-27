@@ -1,0 +1,37 @@
+# Production, on one server. How it fits together and how to use it: deploy/README.md.
+name: portal
+
+# Shared by all three. They restart after a crash and after a reboot, unless someone stopped them on purpose.
+x-service: &service
+    restart: unless-stopped
+    # Without this, a .NET app that crashes hangs instead of exiting, so it never gets restarted.
+    init: true
+    # Unlike Docker's default, this deletes old logs instead of filling the disk.
+    logging: { driver: local }
+
+services:
+    web:
+        <<: *service
+        build:
+            context: .
+            dockerfile_inline: |
+                FROM caddy:2.11.9-alpine
+                COPY Caddyfile /etc/caddy/Caddyfile
+        # The only published port. The two apps have none, so only containers in this file can reach them.
+        ports: ["443:443"]
+        volumes:
+            - ${PORTAL_CONFIG:-/etc/portal}/certs:/certs:ro
+
+    client:
+        <<: *service
+        build: { context: .., dockerfile: deploy/client.Dockerfile }
+        env_file: ${PORTAL_CONFIG:-/etc/portal}/client.env
+        environment:
+            ORIGIN: https://portal.formulalsu.org
+
+    api:
+        <<: *service
+        build: { context: .., dockerfile: deploy/api.Dockerfile }
+        env_file: ${PORTAL_CONFIG:-/etc/portal}/api.env
+        environment:
+            ASPNETCORE_ENVIRONMENT: Production
