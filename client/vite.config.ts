@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => {
         host: "127.0.0.1",
         proxy: {
             "/api": {
-                target: "http://127.0.0.1:5096",
+                // `bun dev:local` runs its own API on another port.
+                target: process.env.API_URL ?? "http://127.0.0.1:5096",
                 changeOrigin: true,
                 secure: false
             }

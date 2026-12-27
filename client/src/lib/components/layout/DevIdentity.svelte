@@ -10,7 +10,8 @@
 
     /**
      * Local development without sign-in only: become another sample member, to see what each role sees.
-     * It changes what pages show. The API decides for itself who's calling, so this can't grant anything there.
+     * With sample data it changes what pages show. With `bun dev:local` you're really that member to the local API, so its
+     * rules apply too. A real API ignores it.
      */
     const byRole = Object.values(Role)
         .map(role => ({ role, users: sampleUsers.filter(u => u.role === role) }))
