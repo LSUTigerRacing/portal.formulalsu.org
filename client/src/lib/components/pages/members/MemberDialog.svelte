@@ -13,9 +13,9 @@
 
     import type { TRAPI } from "@/common/typings/api.ts";
 
-    type NewUser = Omit<TRAPI.User, "id" | "avatar" | "createdAt" | "updatedAt">;
+    type NewUser = Omit<TRAPI.User, "id" | "avatar" | "createdAt" | "updatedAt" | "lastSeenAt" | "lastContributedAt" | "activity">;
 
-    /** Adds a member, or edits `user`'s details when it's given. Role, dues and paperwork are on the member sheet. */
+    /** Adds a member, or edits `user`'s details when it's given. Role, dues and paperwork are in `MemberDetails.svelte`. */
     const { open, user, onClose, onSubmit }: {
         open: boolean
         user?: TRAPI.User
@@ -50,9 +50,9 @@
     });
 
     // Only offer subsystems that belong to the chosen system.
-    const subsystems = $derived(config.systems[draft.system]);
+    const subsystems = $derived(draft.system ? config.systems[draft.system] : []);
     $effect(() => {
-        if (!subsystems.includes(draft.subsystem)) draft.subsystem = subsystems[0]!;
+        if (!draft.subsystem || !subsystems.includes(draft.subsystem)) draft.subsystem = subsystems[0] ?? null;
     });
 
     async function submit(event: SubmitEvent): Promise<void> {
@@ -89,7 +89,9 @@
                 </div>
                 <div class="grid gap-2">
                     <Label for="new-system">System</Label>
-                    <NativeSelect id="new-system" class="w-full" bind:value={draft.system}>
+                    <NativeSelect id="new-system" class="w-full" bind:value={() => draft.system ?? "", value => (draft.system = value || null)}>
+                        <!-- Someone who has a subsystem can be moved, but not back to none. -->
+                        {#if !user?.system}<NativeSelectOption value="">None yet</NativeSelectOption>{/if}
                         {#each Object.values(System) as s (s)}
                             <NativeSelectOption value={s}>{s}</NativeSelectOption>
                         {/each}
@@ -97,7 +99,8 @@
                 </div>
                 <div class="grid gap-2">
                     <Label for="new-subsystem">Subsystem</Label>
-                    <NativeSelect id="new-subsystem" class="w-full" bind:value={draft.subsystem}>
+                    <NativeSelect id="new-subsystem" class="w-full" bind:value={() => draft.subsystem ?? "", value => (draft.subsystem = value || null)} disabled={!draft.system}>
+                        {#if !draft.system}<NativeSelectOption value="">None yet</NativeSelectOption>{/if}
                         {#each subsystems as s (s)}
                             <NativeSelectOption value={s}>{s}</NativeSelectOption>
                         {/each}

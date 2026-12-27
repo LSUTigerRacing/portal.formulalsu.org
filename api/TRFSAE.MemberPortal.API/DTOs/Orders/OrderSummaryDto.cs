@@ -55,7 +55,7 @@ public class OrderRequesterDto
     public string DisplayName { get; set; } = null!;
 
     [JsonPropertyName("subsystem")]
-    public Subsystem Subsystem { get; set; }
+    public Subsystem? Subsystem { get; set; }
 }
 
 public class OrderReviewDto

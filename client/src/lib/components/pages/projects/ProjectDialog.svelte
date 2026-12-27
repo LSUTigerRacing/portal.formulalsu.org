@@ -33,7 +33,7 @@
     import { page } from "$app/state";
 
     import { config } from "@/common/config/config.ts";
-    import { ProjectPriority, ProjectStatus } from "@/common/config/enums.ts";
+    import { ProjectPriority, ProjectStatus, Subsystem } from "@/common/config/enums.ts";
 
     /** Creates a project, or edits `project` when it's given. */
     const { open, project, onClose, onSubmit, onDelete }: {
@@ -48,7 +48,7 @@
     const blank = (): ProjectDraft => ({
         title: project?.title ?? "",
         description: project?.description ?? "",
-        subsystem: project?.subsystem ?? page.data.me.subsystem,
+        subsystem: project?.subsystem ?? page.data.me.subsystem ?? Subsystem.Frame,
         priority: project?.priority ?? ProjectPriority.Medium,
         status: project?.status ?? ProjectStatus.Draft,
         onRoadmap: project?.onRoadmap ?? true,

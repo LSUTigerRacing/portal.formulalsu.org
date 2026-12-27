@@ -1,3 +1,5 @@
+import { canSeeMember } from "$lib/permissions";
+
 import type { TRAPI } from "@/common/typings/api.ts";
 /**
  * Sample data for local development.
@@ -39,8 +41,8 @@ const stamp = "2026-12-01T12:00:00Z";
 function user(
     id: string,
     name: string,
-    system: System,
-    subsystem: Subsystem,
+    system: System | null,
+    subsystem: Subsystem | null,
     gradYear: number,
     extra: Partial<TRAPI.User> = {}
 ): TRAPI.User {
@@ -58,11 +60,21 @@ function user(
         hazingStatus: true,
         feeStatus: true,
         canCreateProjects: false,
+        lastSeenAt: stamp,
+        lastContributedAt: stamp,
+        activity: "Active",
         createdAt: stamp,
         updatedAt: stamp,
         ...extra
     };
 }
+
+const quiet: Partial<TRAPI.User> = {
+    feeStatus: false,
+    hazingStatus: false,
+    lastContributedAt: null,
+    createdAt: "2026-09-02T12:00:00Z"
+};
 
 export const sampleUsers: TRAPI.User[] = [
     user("1", "Avery Thibodeaux", System.Powertrain, Subsystem.Battery, 2027, {
@@ -79,11 +91,23 @@ export const sampleUsers: TRAPI.User[] = [
     user("9", "Leah Fontenot", System.Chassis, Subsystem.Brakes, 2027, { role: Role.SubsystemLead }),
     user("10", "Ethan Cormier", System.Powertrain, Subsystem.LowVoltage, 2028),
     user("11", "Grace Mouton", System.Business, Subsystem.PublicRelations, 2029),
-    user("12", "Noah Hebert", System.Chassis, Subsystem.Ergonomics, 2028)
+    user("12", "Noah Hebert", System.Chassis, Subsystem.Ergonomics, 2028),
+    user("13", "Caleb Dugas", System.Business, Subsystem.Finance, 2028),
+    // From the interest form: never came, came once, and visits without doing anything.
+    user("14", "Jules Mercier", null, null, 2030, { ...quiet, lastSeenAt: null, activity: "Inactive" }),
+    user("15", "Nadia Haddad", null, null, 2029, {
+        ...quiet,
+        lastSeenAt: "2026-09-12T12:00:00Z",
+        activity: "Inactive"
+    }),
+    user("16", "Owen Castille", System.Software, Subsystem.App, 2029, { ...quiet, activity: "Viewing only" })
 ];
 
 /** The signed-in user. Replace with the auth session once login exists. */
 export const sampleMe = sampleUsers[0]!;
+
+/** The members `sampleMe` may see, filtered as the API does. */
+export const sampleRoster = sampleUsers.filter(u => canSeeMember(sampleMe, u));
 
 function order(
     n: number,

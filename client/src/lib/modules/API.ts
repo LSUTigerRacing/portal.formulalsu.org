@@ -39,6 +39,16 @@ type UpdateProjectTaskBody = Partial<
 type CreateUserBody = Pick<TRAPI.User, "name" | "email" | "role" | "sid" | "system" | "subsystem" | "gradYear"> &
     Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize" | "canCreateProjects">>;
 
+export type ImportMember = Pick<TRAPI.User, "name" | "email" | "sid" | "gradYear">;
+
+export interface ImportResult {
+    added: number;
+    /** Emails that already have a member record. */
+    existing: string[];
+    /** Emails of archived members, who are only restored one at a time. */
+    archived: string[];
+}
+
 type UpdateUserBody = Partial<
     Pick<
         TRAPI.User,
@@ -297,6 +307,23 @@ export class API extends Axios {
      */
     restoreUser = async (data: CreateUserBody) =>
         await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/restore", data);
+
+    /**
+     * Add everyone in a sign-up spreadsheet who isn't on the team yet.
+     */
+    importUsers = async (people: ImportMember[]) =>
+        await this.post<ImportResult, AxiosResponse<ImportResult>, ImportMember[]>("/users/import", people);
+
+    /**
+     * Archive members the API marks Inactive or Viewing only. It skips anyone who has become active since.
+     */
+    archiveInactive = async (ids: string[]) =>
+        await this.post<void, AxiosResponse<void>, string[]>("/users/archive-inactive", ids);
+
+    /**
+     * Keep these members: their activity isn't marked again for 60 days.
+     */
+    keepUsers = async (ids: string[]) => await this.post<void, AxiosResponse<void>, string[]>("/users/keep", ids);
 
     /**
      * Update a user.

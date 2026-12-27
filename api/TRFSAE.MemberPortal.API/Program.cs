@@ -131,6 +131,24 @@ if (app.Environment.IsDevelopment())
 // app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+// A saved change to the team's work counts as contributing. Changes to member records don't: updating your own shirt
+// size isn't work on the car. A failure here is only logged, since the change itself has already saved.
+app.Use(async (context, next) =>
+{
+    await next();
+    string[] work = ["/api/projects", "/api/orders", "/api/season"];
+    if (HttpMethods.IsGet(context.Request.Method) || context.Response.StatusCode is < 200 or > 299
+        || !work.Any(path => context.Request.Path.StartsWithSegments(path))) return;
+    try
+    {
+        var users = context.RequestServices.GetRequiredService<IUserService>();
+        if (await PortalAccess.MemberIdAsync(context.User, users) is { } id) await users.ContributedAsync(id);
+    }
+    catch (Exception e)
+    {
+        app.Logger.LogError(e, "Couldn't record a contribution");
+    }
+});
 app.MapControllers();
 app.Run();
 

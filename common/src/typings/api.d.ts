@@ -53,12 +53,13 @@ export namespace TRAPI {
         sid: number;
         /**
          * The system of which the {@link subsystem} belongs to.
+         * Null until an admin places them (people imported from the interest form).
          */
-        system: System;
+        system: System | null;
         /**
-         * The primary subsystem the user is a part of.
+         * The primary subsystem the user is a part of. Null when {@link system} is.
          */
-        subsystem: Subsystem;
+        subsystem: Subsystem | null;
         /**
          * The user's expected graduation date.
          */
@@ -80,6 +81,15 @@ export namespace TRAPI {
          * Lets a Member create projects. Leads and admins can by role.
          */
         canCreateProjects: boolean;
+        /** Last time they opened the portal, to within a day. Null if they never have. */
+        lastSeenAt: string | null;
+        /** Last time they changed a project, task, order, or the season. Null if they never have. */
+        lastContributedAt: string | null;
+        /**
+         * How much they use the portal, worked out by the API (`UserDetailDto`). "Viewing only" is a prompt to ask
+         * them, not proof: work done away from the portal doesn't show here.
+         */
+        activity: "Active" | "Viewing only" | "Inactive";
         /** When they left the team. Null for current members. */
         archivedAt?: string | null;
         /**
@@ -125,7 +135,7 @@ export namespace TRAPI {
             /**
              * The subsystem the requester belongs to.
              */
-            subsystem: Subsystem;
+            subsystem: Subsystem | null;
         };
         /**
          * The current status of the order.

@@ -29,7 +29,7 @@
                     ["Name", shown.name],
                     ["Student ID", shown.sid],
                     ["Role", shown.role],
-                    ["Subsystem", `${shown.subsystem}, ${shown.system}`],
+                    ["Subsystem", shown.subsystem ? `${shown.subsystem}, ${shown.system}` : "None yet"],
                     ["Class of", shown.gradYear],
                     ["Left the team", shown.archivedAt ? new Date(shown.archivedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""]
                 ] as [label, value] (label)}

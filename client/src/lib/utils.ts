@@ -31,6 +31,11 @@ const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency
  */
 export const formatDate = (iso: string): string => dateFormat.format(new Date(`${iso.slice(0, 10)}T00:00:00`));
 
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+/** When something last happened ("Sep 12, 2026", in the reader's time zone), or "Never". */
+export const lastDate = (iso: string | null): string => (iso ? dayFormat.format(new Date(iso)) : "Never");
+
 export const formatMoney = (amount: number): string => moneyFormat.format(amount);
 
 /** Whole days from today until `iso` (negative when past). */

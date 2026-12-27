@@ -7,6 +7,8 @@ namespace TRFSAE.MemberPortal.API.Services;
 
 public class UserService : IUserService
 {
+    private const Supabase.Postgrest.Constants.Operator In = Supabase.Postgrest.Constants.Operator.In;
+
     private readonly Supabase.Client _supabaseClient;
 
     public UserService(Supabase.Client supabaseClient)
@@ -110,12 +112,14 @@ public class UserService : IUserService
             .Set(u => u.Email, details.Email)
             .Set(u => u.StudentId, details.StudentId)
             .Set(u => u.Role, details.Role)
-            .Set(u => u.System, details.System)
-            .Set(u => u.Subsystem, details.Subsystem)
+            .Set(u => u.System!, details.System)
+            .Set(u => u.Subsystem!, details.Subsystem)
             .Set(u => u.GradYear, details.GradYear)
             .Set(u => u.FeeStatus, false)
             .Set(u => u.HazingStatus, false)
             .Set(u => u.CanCreateProjects, false)
+            // Their old dates would mark them inactive on the day they come back.
+            .Set(u => u.KeptAt!, DateTime.UtcNow)
             .Set(u => u.ArchivedAt!, null)
             .Update();
     }
@@ -220,12 +224,88 @@ public class UserService : IUserService
             return false;
         }
 
-        // Clear what deleting the record would have cascaded to. Archiving comes last: until then they're still on
-        // the roster, so if a step fails, removing them again finishes the job.
-        await _supabaseClient.From<ProjectTaskUserModel>().Where(l => l.UserId == id).Delete();
-        await _supabaseClient.From<ProjectUserModel>().Where(l => l.UserId == id).Delete();
-        await _supabaseClient.From<AccessModel>().Where(a => a.Email == email).Delete();
-        await _supabaseClient.From<UserModel>().Where(u => u.Id == id).Set(u => u.ArchivedAt!, DateTime.UtcNow).Update();
+        await ArchiveAsync([UserDetailDto.From(user)]);
         return true;
+    }
+
+    // The filters go in the request's URL, so long lists are sent in pieces.
+    private const int BatchSize = 100;
+
+    public async Task ArchiveAsync(IReadOnlyCollection<UserDetailDto> members)
+    {
+        foreach (var batch in members.Chunk(BatchSize))
+        {
+            var ids = batch.Select(m => m.Id).Cast<object>().ToList();
+            var emails = batch.Select(m => m.Email.ToLowerInvariant()).Cast<object>().ToList();
+            // Clear what deleting the records would have cascaded to. Archiving comes last: until then they're still on
+            // the roster, so if a step fails, removing them again finishes the job.
+            await _supabaseClient.From<ProjectTaskUserModel>().Filter("userId", In, ids).Delete();
+            await _supabaseClient.From<ProjectUserModel>().Filter("userId", In, ids).Delete();
+            await _supabaseClient.From<AccessModel>().Filter("email", In, emails).Delete();
+            await _supabaseClient.From<UserModel>().Filter("id", In, ids).Set(u => u.ArchivedAt!, DateTime.UtcNow).Update();
+        }
+    }
+
+    public async Task KeepAsync(IReadOnlyCollection<Guid> ids)
+    {
+        foreach (var batch in ids.Chunk(BatchSize))
+            await _supabaseClient.From<UserModel>().Filter("id", In, batch.Cast<object>().ToList()).Set(u => u.KeptAt!, DateTime.UtcNow).Update();
+    }
+
+    public async Task SeenAsync(Guid id) =>
+        await _supabaseClient.From<UserModel>().Where(u => u.Id == id).Set(u => u.LastSeenAt!, DateTime.UtcNow).Update();
+
+    public async Task ContributedAsync(Guid id) =>
+        await _supabaseClient.From<UserModel>().Where(u => u.Id == id).Set(u => u.LastContributedAt!, DateTime.UtcNow).Update();
+
+    public async Task<ImportResultDto> ImportAsync(IReadOnlyCollection<ImportMemberDto> people, string grantedBy)
+    {
+        // Every record, archived ones too, by lowercase email. Supabase returns at most 1,000 rows at a time.
+        const int page = 1000;
+        var known = new Dictionary<string, bool>();
+        for (var from = 0; ; from += page)
+        {
+            var rows = (await _supabaseClient.From<UserModel>()
+                .Order(u => u.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
+                .Range(from, from + page - 1)
+                .Get()).Models;
+            foreach (var row in rows) known[row.Email.ToLowerInvariant()] = row.ArchivedAt is not null;
+            if (rows.Count < page) break;
+        }
+
+        var result = new ImportResultDto();
+        var fresh = new List<UserModel>();
+        foreach (var person in people.DistinctBy(p => p.Email.ToLowerInvariant()))
+        {
+            var email = person.Email.ToLowerInvariant();
+            if (known.TryGetValue(email, out var archived)) (archived ? result.Archived : result.Existing).Add(email);
+            else fresh.Add(new UserModel
+            {
+                Id = Guid.NewGuid(),
+                Name = person.Name.Trim(),
+                Email = email,
+                StudentId = person.StudentId,
+                GradYear = person.GradYear,
+            });
+        }
+
+        foreach (var batch in fresh.Chunk(BatchSize))
+        {
+            await _supabaseClient.From<UserModel>().Insert(batch);
+            try
+            {
+                await _supabaseClient.From<AccessModel>().Upsert(
+                    batch.Select(u => new AccessModel { Email = u.Email, App = AccessModel.Portal, GrantedBy = grantedBy }).ToList(),
+                    new Supabase.Postgrest.QueryOptions { DuplicateResolution = Supabase.Postgrest.QueryOptions.DuplicateResolutionType.IgnoreDuplicates });
+            }
+            catch
+            {
+                // Same as adding one person: no record without access. Batches before this one stay, and importing again skips them.
+                await _supabaseClient.From<UserModel>().Filter("id", In, batch.Select(u => u.Id).Cast<object>().ToList()).Delete();
+                throw;
+            }
+            result.Added += batch.Length;
+        }
+        return result;
     }
 }
