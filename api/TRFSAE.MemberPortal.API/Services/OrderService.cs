@@ -136,7 +136,7 @@ public class OrderService : IOrderService
 
     /// <summary>
     /// The status changes a person can make by hand, from each status. Approved and Denied come only from
-    /// reviews. Matches nextStep in the client's OrderSheet.svelte.
+    /// reviews. Matches nextStep in the client's OrderDetails.svelte.
     /// </summary>
     public static readonly IReadOnlyDictionary<OrderStatus, OrderStatus> NextStatus = new Dictionary<OrderStatus, OrderStatus>
     {

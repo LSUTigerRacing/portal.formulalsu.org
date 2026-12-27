@@ -7,6 +7,7 @@
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
     import SeasonSectors from "$lib/components/pages/dashboard/SeasonSectors.svelte";
     import DueLabel from "$lib/components/pages/dashboard/DueLabel.svelte";
+    import MyReview from "$lib/components/pages/orders/MyReview.svelte";
     import ReviewMeter from "$lib/components/pages/orders/ReviewMeter.svelte";
 
     import { teamApps } from "$lib/config/apps";
@@ -82,6 +83,7 @@
                                 <ReviewMeter reviews={order.reviews} />
                                 <span class="text-xs text-muted-foreground truncate">{order.requester.displayName}</span>
                             </span>
+                            <MyReview {order} />
                         </a>
                     </li>
                 {/each}

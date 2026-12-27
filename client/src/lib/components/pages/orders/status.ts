@@ -1,3 +1,7 @@
+import { isFinance } from "$lib/permissions";
+
+import type { TRAPI } from "@/common/typings/api.ts";
+
 import { OrderStatus } from "@/common/config/enums.ts";
 
 /**
@@ -23,3 +27,13 @@ export const lifecycle = [
 
 /** An order needs this many approvals; one denial stops it. */
 export const REQUIRED_APPROVALS = 3;
+
+/** Where `me` stands on an order: they reviewed it, or it needs their review (the API's rule: finance, not their own). */
+export function myReview(
+    me: TRAPI.User,
+    order: Pick<TRAPI.Order, "requesterId" | "status" | "reviews">
+): "needed" | "approved" | "denied" | undefined {
+    const review = order.reviews.find(r => r.userId === me.id);
+    if (review) return review.value ? "approved" : "denied";
+    return order.status === OrderStatus.Pending && isFinance(me) && order.requesterId !== me.id ? "needed" : undefined;
+}
