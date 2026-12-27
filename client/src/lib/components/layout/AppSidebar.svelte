@@ -7,7 +7,7 @@
     import House from "@lucide/svelte/icons/house";
     import KeyRound from "@lucide/svelte/icons/key-round";
     import LogOut from "@lucide/svelte/icons/log-out";
-    import Package from "@lucide/svelte/icons/package";
+    // import Package from "@lucide/svelte/icons/package";
     import Route from "@lucide/svelte/icons/route";
     import Users from "@lucide/svelte/icons/users";
 
@@ -41,7 +41,7 @@
         icon: typeof House
     }
 
-    // Grouped by the job someone came to do, in the order a season runs: plan and build, get parts, look after the team.
+    // Grouped by the job someone came to do, in the order a season runs: plan and build, look after the team.
     const groups = $derived<Array<{ label?: string, items: NavItem[] }>>([
         { items: [{ title: "Home", href: "/dashboard", icon: House }] },
         {
@@ -51,7 +51,8 @@
                 { title: "Projects", href: "/projects", icon: FolderKanban }
             ]
         },
-        { label: "Parts", items: [{ title: "Orders", href: "/orders", icon: Package }] },
+        // v2 (orders), with the Package import above.
+        // { label: "Parts", items: [{ title: "Orders", href: "/orders", icon: Package }] },
         // Leads and admins. In local development, "View as" in the footer switches roles.
         ...(page.data.me && canSeeRoster(page.data.me)
             ? [

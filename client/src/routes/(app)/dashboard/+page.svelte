@@ -2,13 +2,13 @@
     import CircleAlert from "@lucide/svelte/icons/circle-alert";
     import ExternalLink from "@lucide/svelte/icons/external-link";
 
-    import { Button } from "$lib/components/ui/button";
-
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
     import SeasonSectors from "$lib/components/pages/dashboard/SeasonSectors.svelte";
     import DueLabel from "$lib/components/pages/dashboard/DueLabel.svelte";
-    import MyReview from "$lib/components/pages/orders/MyReview.svelte";
-    import ReviewMeter from "$lib/components/pages/orders/ReviewMeter.svelte";
+    // v2 (orders)
+    // import { Button } from "$lib/components/ui/button";
+    // import MyReview from "$lib/components/pages/orders/MyReview.svelte";
+    // import ReviewMeter from "$lib/components/pages/orders/ReviewMeter.svelte";
 
     import { teamApps } from "$lib/config/apps";
     import { membershipChecklist } from "$lib/membership.ts";
@@ -25,11 +25,12 @@
     title="{greeting}, {data.me.name.split(" ")[0]}"
     description="Where the season stands and what's on your plate."
     sample={data.sample}
->
+/>
+<!-- v2 (orders): goes inside PageHeader.
     {#snippet actions()}
         <Button href="/orders?new">Request parts</Button>
     {/snippet}
-</PageHeader>
+-->
 
 {#if todo}
     <a href="/profile" class="mb-6 flex items-center gap-3 rounded-lg border border-caution/40 bg-caution-soft px-4 py-3 text-sm hover:border-caution outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -41,7 +42,7 @@
 <SeasonSectors season={data.season} next={data.nextOnRoadmap} />
 
 <div class="grid gap-8 @3xl:grid-cols-5 mt-10">
-    <section aria-labelledby="tasks-heading" class="@3xl:col-span-3">
+    <section aria-labelledby="tasks-heading" class="@3xl:col-span-5">
         <div class="flex items-baseline justify-between mb-3">
             <h2 id="tasks-heading" class="text-lg font-semibold">Your tasks <span class="text-muted-foreground font-sans font-medium tabular-nums">{data.tasks.length}</span></h2>
             <a href="/projects" class="text-sm font-semibold text-primary hover:underline underline-offset-4">All projects</a>
@@ -65,6 +66,7 @@
         {/if}
     </section>
 
+    <!-- v2 (orders): give the tasks section above `@3xl:col-span-3` again when this returns.
     <section aria-labelledby="review-heading" class="@3xl:col-span-2">
         <div class="flex items-baseline justify-between mb-3">
             <h2 id="review-heading" class="text-lg font-semibold">Orders in review <span class="text-muted-foreground font-sans font-medium tabular-nums">{data.toReview.length}</span></h2>
@@ -92,6 +94,7 @@
             <p class="rounded-lg border border-dashed p-6 text-muted-foreground">No orders are waiting for review.</p>
         {/if}
     </section>
+    -->
 </div>
 
 <section aria-labelledby="apps-heading" class="mt-10">

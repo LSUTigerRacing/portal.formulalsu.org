@@ -5,6 +5,8 @@ using TRFSAE.MemberPortal.API.Services;
 
 namespace TRFSAE.MemberPortal.API.Controllers;
 
+// v2 (orders): NonController leaves these routes out of the API, so they answer 404. Remove it to turn them on.
+[NonController]
 [ApiController]
 [Route("api/orders")]
 public class OrderController : ControllerBase

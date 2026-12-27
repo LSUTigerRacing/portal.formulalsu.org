@@ -155,7 +155,7 @@
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Remove {user?.name}?</AlertDialogTitle>
-                <AlertDialogDescription>They lose access to the portal and every team app, and come off the roster and their projects. Projects and tasks they created stay. Their record is deleted, or archived if they've filed orders. This can't be undone.</AlertDialogDescription>
+                <AlertDialogDescription>They lose access to the portal and every team app, and come off the roster and their projects. Projects and tasks they created stay. Their record is deleted. This can't be undone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel>Keep member</AlertDialogCancel>
