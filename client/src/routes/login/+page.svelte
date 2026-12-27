@@ -57,7 +57,10 @@
             </p>
         </div>
 
-        <p class="text-xs text-board-muted">LSU Tiger Racing, Formula SAE Electric</p>
+        <p class="text-xs text-board-muted">
+            LSU Tiger Racing, Formula SAE Electric ·
+            <a class="hover:underline underline-offset-4" href="/privacy">Privacy</a>
+        </p>
     </main>
     <div class="hidden lg:block bg-cover bg-center" style="background-image: url({LoginBg});" role="img" aria-label="The TigerRacing car on track"></div>
 </div>
