@@ -253,7 +253,7 @@
     <p class="mb-4 text-sm text-muted-foreground">
         {view === INACTIVE
             ? "They haven't opened the portal in 60 days."
-            : "They visit, but haven't changed a project, task, order or the roadmap in 60 days. They may still be working in the shop, so ask before archiving."}
+            : "They visit, but haven't changed a project, task or the roadmap in 60 days. They may still be working in the shop, so ask before archiving."}
         Leads, admins and anyone who has paid dues are never listed.
     </p>
 {/if}

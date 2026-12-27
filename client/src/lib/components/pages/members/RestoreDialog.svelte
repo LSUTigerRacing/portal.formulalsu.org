@@ -40,7 +40,7 @@
                 {/each}
             </dl>
         {/if}
-        <p class="text-sm text-muted-foreground">The details you entered replace these, and they can sign in to the portal again. Their order history stays. Dues and hazing certificate start as not done.</p>
+        <p class="text-sm text-muted-foreground">The details you entered replace these, and they can sign in to the portal again. Dues and hazing certificate start as not done.</p>
         <AlertDialogFooter>
             <AlertDialogCancel>Back to form</AlertDialogCancel>
             <AlertDialogAction onclick={onRestore}>Restore member</AlertDialogAction>

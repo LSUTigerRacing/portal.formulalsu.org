@@ -53,7 +53,7 @@
             <p class="text-sm text-muted-foreground">Checking what this would do…</p>
         {:else}
             <ol class="grid gap-3 text-sm list-decimal ps-5">
-                <li>Saves how {current.name} ended: roadmap projects, milestones, the roster with roles, and order totals.</li>
+                <li>Saves how {current.name} ended: roadmap projects, milestones, and the roster with roles.</li>
                 <li>
                     {#if preview.graduates.length}
                         Archives {preview.graduates.length} graduating {preview.graduates.length === 1 ? "member" : "members"}. They keep their record and role but leave the roster and lose access to every team app except the wiki:
