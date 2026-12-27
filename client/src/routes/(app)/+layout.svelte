@@ -7,6 +7,9 @@
     import MobileHeader from "$lib/components/layout/MobileHeader.svelte";
 
     const { children } = $props();
+
+    // The sidebar saves whether it's collapsed in this cookie (`ui/sidebar`), but leaves reading it back to us.
+    const sidebarOpen = !document.cookie.includes("sidebar:state=false");
 </script>
 
 <!-- Every page in the (app) group renders inside this shell: sidebar on the left, page on the right. -->
@@ -17,7 +20,7 @@
     </div>
 {/if}
 
-<SidebarProvider>
+<SidebarProvider open={sidebarOpen}>
     <AppSidebar />
     <SidebarInset class="bg-background min-w-0">
         <MobileHeader />
