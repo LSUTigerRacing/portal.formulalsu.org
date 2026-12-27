@@ -18,5 +18,6 @@
             <Button href="/login" size="lg" class="bg-secondary text-secondary-foreground hover:bg-secondary/90 font-semibold">Sign in</Button>
             <Button href="https://formulalsu.org/join" size="lg" variant="outline" class="bg-transparent text-board-foreground border-board-muted hover:bg-white/10 hover:text-board-foreground">Apply to join</Button>
         </div>
+        <a href="/privacy" class="mt-8 text-sm text-board-muted hover:underline underline-offset-4">Privacy</a>
     </div>
 </main>
