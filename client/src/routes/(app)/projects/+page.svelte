@@ -1,5 +1,6 @@
 <script lang="ts">
     import { invalidateAll } from "$app/navigation";
+    import ChevronRight from "@lucide/svelte/icons/chevron-right";
     import Search from "@lucide/svelte/icons/search";
 
     import { Button } from "$lib/components/ui/button";
@@ -9,6 +10,7 @@
     import { Switch } from "$lib/components/ui/switch";
 
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
+    import { projectColumns } from "$lib/components/pages/projects/dashboard/helpers.ts";
     import ProjectRow from "$lib/components/pages/projects/dashboard/ProjectRow.svelte";
     import ProjectDialog, { type ProjectDraft } from "$lib/components/pages/projects/ProjectDialog.svelte";
 
@@ -22,8 +24,6 @@
     const { data } = $props();
 
     let query = $state("");
-    let status = $state<ProjectStatus | "All">("All");
-
     let system = $state<System | "">("");
     let mineOnly = $state(false);
     let creating = $state(false);
@@ -31,17 +31,25 @@
     // The page's copy, so sample-mode additions show; a reload (new `data`) replaces it.
     let projects = $derived(data.projects);
 
-    const statuses = ["All", ProjectStatus.Active, ProjectStatus.OnHold, ProjectStatus.Draft, ProjectStatus.Completed] as const;
-    const count = (value: (typeof statuses)[number]): number =>
-        value === "All" ? projects.length : projects.filter(project => project.status === value).length;
-
     const visible = $derived(
-        projects.filter(project =>
-            (status === "All" || project.status === status)
-            && (!system || systemOf(project.subsystem) === system)
-            && (!mineOnly || project.users.some(user => user.id === data.me.id))
-            && project.title.toLowerCase().includes(query.trim().toLowerCase()))
+        projects
+            .filter(project =>
+                (!system || systemOf(project.subsystem) === system)
+                && (!mineOnly || project.users.some(user => user.id === data.me.id))
+                && project.title.toLowerCase().includes(query.trim().toLowerCase()))
+            // Soonest due first; no due date goes last.
+            .toSorted((a, b) => (a.deadline ? Date.parse(a.deadline) : Infinity) - (b.deadline ? Date.parse(b.deadline) : Infinity) || 0)
     );
+
+    // What's being worked on first, what's finished last.
+    const groups = $derived(
+        [ProjectStatus.Active, ProjectStatus.OnHold, ProjectStatus.Draft, ProjectStatus.Completed]
+            .map(status => ({ status, projects: visible.filter(project => project.status === status) }))
+            .filter(group => group.projects.length)
+    );
+    /** Finished projects stay folded away, unless someone is searching or they're all there is. */
+    const startsOpen = (status: ProjectStatus): boolean =>
+        status !== ProjectStatus.Completed || query.trim() !== "" || groups.length === 1;
 
     const create = (draft: ProjectDraft): Promise<boolean> =>
         saveChange(
@@ -66,56 +74,56 @@
     {/snippet}
 </PageHeader>
 
-<div class="flex flex-col gap-3 @4xl:flex-row @4xl:items-center @4xl:justify-between mb-4">
-    <div role="group" aria-label="Filter by status" class="flex flex-wrap gap-1">
-        {#each statuses as value (value)}
-            <button
-                type="button"
-                class="rounded-full px-3 py-1.5 text-sm font-medium border transition-colors"
-                class:bg-primary={status === value}
-                class:text-primary-foreground={status === value}
-                class:border-primary={status === value}
-                class:bg-card={status !== value}
-                class:hover:bg-accent={status !== value}
-                aria-pressed={status === value}
-                onclick={() => (status = value)}
-            >
-                {value} <span class="tabular-nums opacity-70">{count(value)}</span>
-            </button>
-        {/each}
+<div class="flex flex-wrap items-center gap-3 mb-4">
+    <label class="relative w-full @lg:w-72">
+        <span class="sr-only">Search projects</span>
+        <Search class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
+        <Input class="ps-9 bg-card" type="search" placeholder="Search by name" bind:value={query} autocomplete="off" />
+    </label>
+    <div class="grow @lg:grow-0 @lg:w-40">
+        <NativeSelect aria-label="System" bind:value={system} class="bg-card">
+            <NativeSelectOption value="">All systems</NativeSelectOption>
+            {#each Object.values(System) as s (s)}
+                <NativeSelectOption value={s}>{s}</NativeSelectOption>
+            {/each}
+        </NativeSelect>
     </div>
-    <div class="flex flex-col @lg:flex-row @lg:items-center gap-3">
-        <div class="flex items-center gap-2">
-            <Switch id="my-projects" bind:checked={mineOnly} />
-            <Label for="my-projects" class="whitespace-nowrap">Only mine</Label>
-        </div>
-        <div class="shrink-0 @lg:w-40">
-            <NativeSelect aria-label="System" bind:value={system} class="bg-card">
-                <NativeSelectOption value="">All systems</NativeSelectOption>
-                {#each Object.values(System) as s (s)}
-                    <NativeSelectOption value={s}>{s}</NativeSelectOption>
-                {/each}
-            </NativeSelect>
-        </div>
-        <label class="relative @lg:w-48 @lg:grow">
-            <span class="sr-only">Search projects</span>
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
-            <Input class="ps-9 bg-card" type="search" placeholder="Search by name" bind:value={query} autocomplete="off" />
-        </label>
+    <div class="flex items-center gap-2 @lg:ms-auto">
+        <Switch id="my-projects" bind:checked={mineOnly} />
+        <Label for="my-projects" class="whitespace-nowrap">Only mine</Label>
     </div>
 </div>
 
 {#if visible.length}
-    <ul class="rounded-lg border bg-card divide-y">
-        {#each visible as project (project.id)}
-            <li><ProjectRow {project} /></li>
+    <div class="@container rounded-lg border bg-card divide-y overflow-hidden">
+        <!-- Headings only when the rows are wide enough to be columns. Screen readers get each fact in the row itself. -->
+        <div class="hidden @3xl:flex gap-x-6 px-5 py-2.5 text-xs font-medium text-muted-foreground" aria-hidden="true">
+            <span class="grow">Project</span>
+            <span class={projectColumns.priority}>Priority</span>
+            <span class={projectColumns.progress}>Progress</span>
+            <span class={projectColumns.due}>Due</span>
+            <span class="text-end {projectColumns.members}">Members</span>
+        </div>
+        {#each groups as group (group.status)}
+            <details class="group" open={startsOpen(group.status)}>
+                <summary class="flex items-center gap-2 px-5 py-2.5 bg-muted/50 hover:bg-muted text-sm font-semibold cursor-pointer list-none [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+                    <ChevronRight class="size-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
+                    {group.status}
+                    <span class="font-normal tabular-nums text-muted-foreground">{group.projects.length}</span>
+                </summary>
+                <ul class="border-t divide-y">
+                    {#each group.projects as project (project.id)}
+                        <li><ProjectRow {project} showStatus={false} /></li>
+                    {/each}
+                </ul>
+            </details>
         {/each}
-    </ul>
+    </div>
 {:else if projects.length}
     <div class="rounded-lg border border-dashed p-10 text-center">
         <p class="font-semibold">No projects match</p>
         <p class="text-muted-foreground">Try another filter or clear the search.</p>
-        <Button variant="outline" class="mt-4" onclick={() => { query = ""; status = "All"; system = ""; mineOnly = false; }}>Clear filters</Button>
+        <Button variant="outline" class="mt-4" onclick={() => { query = ""; system = ""; mineOnly = false; }}>Clear filters</Button>
     </div>
 {:else}
     <div class="rounded-lg border border-dashed p-10 text-center">
