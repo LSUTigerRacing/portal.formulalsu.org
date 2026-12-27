@@ -1,4 +1,4 @@
-import { nextUrl } from "$lib/server/supabase";
+import { safeNext } from "$lib/auth";
 import { redirect } from "@sveltejs/kit";
 
 import type { RequestHandler } from "./$types.js";
@@ -11,5 +11,5 @@ export const GET = (async ({ locals, url }) => {
     const { error } = await locals.supabase.auth.exchangeCodeForSession(code);
     if (error) redirect(303, "/login?failed");
 
-    redirect(303, (await nextUrl(url.searchParams.get("next"), url.origin)) ?? "/dashboard");
+    redirect(303, safeNext(url.searchParams.get("next"), url.origin) ?? "/dashboard");
 }) satisfies RequestHandler;

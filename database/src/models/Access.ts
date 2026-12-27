@@ -3,7 +3,7 @@ import { check, pgPolicy, pgTable, primaryKey } from "drizzle-orm/pg-core";
 import { supabaseAuthAdminRole } from "drizzle-orm/supabase";
 
 /**
- * Shared sign-in and permissions for every TigerRacing app (see `database/sql/access.sql` for the token hook).
+ * Who may use which app, for every TigerRacing app (see `database/sql/access.sql` for the token hook).
  * RLS is on with no policies for `anon`/`authenticated`: only the portal's server (secret key) reads or writes these.
  */
 

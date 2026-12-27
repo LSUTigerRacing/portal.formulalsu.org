@@ -10,6 +10,8 @@
     <PackageReference Include="dotenv.net" Version="4.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <!-- Only here to raise the version the sign-in packages bring along, which has CVE-2026-128145. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.17.13" />
     <PackageReference Include="Supabase" Version="8.2.0" />
   </ItemGroup>

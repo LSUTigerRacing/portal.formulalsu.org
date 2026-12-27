@@ -1,14 +1,13 @@
 import { expect, test } from "bun:test";
 
-import { cookieDomain, safeNext } from "./auth.ts";
+import { safeNext, sessionCookie } from "./auth.ts";
 
 const portal = "https://portal.formulalsu.org";
-const apps = ["https://slop.formulalsu.org", "https://portal.formulalsu.org"];
-const next = (value: string | null): string | undefined => safeNext(value, portal, apps)?.href;
+const next = (value: string | null): string | undefined => safeNext(value, portal)?.href;
 
-test("safeNext allows the portal and registered apps", () => {
+test("safeNext allows the portal", () => {
     expect(next("/projects?id=4")).toBe("https://portal.formulalsu.org/projects?id=4");
-    expect(next("https://slop.formulalsu.org/leads/7")).toBe("https://slop.formulalsu.org/leads/7");
+    expect(next("https://portal.formulalsu.org/members")).toBe("https://portal.formulalsu.org/members");
 });
 
 test("safeNext refuses everything else", () => {
@@ -18,18 +17,18 @@ test("safeNext refuses everything else", () => {
         "https://evil.example",
         "//evil.example/x",
         "/\\evil.example",
-        "https://slop.formulalsu.org.evil.example/",
-        "https://slop.formulalsu.org@evil.example/",
-        "http://slop.formulalsu.org/",
+        "https://slop.formulalsu.org/leads/7",
+        "https://portal.formulalsu.org.evil.example/",
+        "https://portal.formulalsu.org@evil.example/",
+        "http://portal.formulalsu.org/",
         "javascript:alert(1)"
     ]) {
         expect(next(bad)).toBeUndefined();
     }
 });
 
-test("cookieDomain shares the cookie only under formulalsu.org", () => {
-    expect(cookieDomain("portal.formulalsu.org")).toBe(".formulalsu.org");
-    expect(cookieDomain("formulalsu.org")).toBe(".formulalsu.org");
-    expect(cookieDomain("127.0.0.1")).toBeUndefined();
-    expect(cookieDomain("evilformulalsu.org")).toBeUndefined();
+test("the sign-in cookie can't reach other formulalsu.org sites", () => {
+    // Browsers accept `__Host-` only with Secure, Path=/ and no Domain.
+    expect(sessionCookie(false)).toEqual({ name: "__Host-portal-auth", path: "/", secure: true });
+    expect(sessionCookie(true)).toEqual({ name: "portal-auth", path: "/", secure: false });
 });

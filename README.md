@@ -41,7 +41,7 @@ SupabaseUrl=""
 SupabaseKey=""
 ```
 
-Populate `client/.env` (see `client/.env.example`) with the portal's Supabase project to turn on Google sign-in. Leave it out in local development to skip sign-in and use sample data. Sign-in is shared by every TigerRacing app under `formulalsu.org`; `database/sql/access.sql` explains the one-time Supabase setup. The API checks sign-in tokens against the project's published keys, so the project must use asymmetric JWT signing keys (Supabase Dashboard → Project Settings → JWT Keys).
+Populate `client/.env` (see `client/.env.example`) with the portal's Supabase project to turn on Google sign-in. Leave it out in local development to skip sign-in and use sample data. The portal's sign-in cookie is for the portal only, so other team apps on `formulalsu.org` never receive it. They can use the same Supabase project, and so the same accounts and access list, but each needs its own sign-in. `database/sql/access.sql` explains the one-time Supabase setup. The API checks sign-in tokens against the project's published keys, so the project must use asymmetric JWT signing keys (Supabase Dashboard → Project Settings → JWT Keys).
 
 ## Development
 To run everything on your own computer with a practice database, start [Docker Desktop](https://www.docker.com/products/docker-desktop/) and run the following in the root directory. Then open `http://127.0.0.1:3100`.
@@ -63,7 +63,9 @@ bun dev
 ```
 
 ## Production
-To build and start the client, run the following in the `client` directory. It serves its own files compressed and cached.
+The portal runs with Docker Compose on a server it shares with other team sites. [`deploy/README.md`](deploy/README.md) explains how the pieces fit together and how to set it up, deploy, roll back and read logs.
+
+To build and start the client by hand, run the following in the `client` directory. It serves its own files compressed and cached.
 `ORIGIN` is the portal's public address; without it, sign-in can redirect to the wrong place. `HOST` and `PORT` default to `0.0.0.0` and `3000`.
 ```sh
 bun run build
