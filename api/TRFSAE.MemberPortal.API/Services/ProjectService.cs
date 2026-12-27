@@ -2,6 +2,7 @@ using TRFSAE.MemberPortal.API.DTOs;
 using TRFSAE.MemberPortal.API.Interfaces;
 using TRFSAE.MemberPortal.API.Models;
 using TRFSAE.MemberPortal.API.Enums;
+using Supabase.Postgrest.Responses;
 
 namespace TRFSAE.MemberPortal.API.Services;
 
@@ -24,22 +25,27 @@ public class ProjectService : IProjectService
 
     public async Task<IEnumerable<ProjectSummaryDto>> GetAllProjectsAsync()
     {
-        var response = await _supabaseClient
+        // Started together, so the wait is the slowest query, not all of them added up.
+        var projectsQuery = _supabaseClient
             .From<ProjectModel>()
             .Order(p => p.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Select("id,title,deadline,priority,status,onRoadmap")
+            .Select("id,title,subsystem,deadline,priority,status,onRoadmap")
             .Get();
 
         // ponytail: reads every task and member and groups in memory, like OrderService. Fine for a team's
         // few dozen projects; move to a SQL view if it gets slow.
-        var tasks = (await _supabaseClient.From<ProjectTaskModel>().Select("projectId,completed").Get()).Models
-            .ToLookup(t => t.ProjectId);
-        var members = await LoadMembersAsync();
+        var tasksQuery = _supabaseClient.From<ProjectTaskModel>().Select("projectId,completed").Get();
+        var membersQuery = LoadMembersAsync(_supabaseClient.From<ProjectUserModel>().Get());
+        await Task.WhenAll(projectsQuery, tasksQuery, membersQuery);
 
-        return response.Models.Select(p => new ProjectSummaryDto
+        var tasks = (await tasksQuery).Models.ToLookup(t => t.ProjectId);
+        var members = await membersQuery;
+
+        return (await projectsQuery).Models.Select(p => new ProjectSummaryDto
         {
             Id = p.Id ?? 0,
             Title = p.Title,
+            Subsystem = p.Subsystem,
             Deadline = p.Deadline,
             Priority = p.Priority,
             Status = p.Status,
@@ -56,12 +62,13 @@ public class ProjectService : IProjectService
         return all.Count == 0 ? 0 : (int)Math.Round(100.0 * all.Count(t => t.Completed) / all.Count);
     }
 
-    /// <summary>Each project's members (from project_user), by project ID.</summary>
-    private async Task<ILookup<int, ProjectUserDto>> LoadMembersAsync()
+    /// <summary>Each project's members, by project ID, for the project_user rows the query returns.</summary>
+    private async Task<ILookup<int, ProjectUserDto>> LoadMembersAsync(Task<ModeledResponse<ProjectUserModel>> linksQuery)
     {
-        var links = (await _supabaseClient.From<ProjectUserModel>().Get()).Models;
-        var users = (await _supabaseClient.From<UserModel>().Get()).Models.ToDictionary(u => u.Id);
-        return links
+        var usersQuery = _supabaseClient.From<UserModel>().Select("id,name,email").Get();
+        await Task.WhenAll(linksQuery, usersQuery);
+        var users = (await usersQuery).Models.ToDictionary(u => u.Id);
+        return (await linksQuery).Models
             .Where(l => users.ContainsKey(l.UserId))
             .ToLookup(l => l.ProjectId, l => new ProjectUserDto
             {
@@ -71,33 +78,65 @@ public class ProjectService : IProjectService
             });
     }
 
+    /// <summary>Who each of a project's tasks is assigned to, by task ID.</summary>
+    private async Task<ILookup<Guid, ProjectUserDto>> LoadAssigneesAsync(int projectId)
+    {
+        // The join is only there to filter by project; the rows still map to ProjectTaskUserModel.
+        var linksQuery = _supabaseClient.From<ProjectTaskUserModel>()
+            .Select("taskId,userId,project_task!inner(projectId)")
+            .Filter("project_task.projectId", Supabase.Postgrest.Constants.Operator.Equals, projectId)
+            .Get();
+        var usersQuery = _supabaseClient.From<UserModel>().Select("id,name,email").Get();
+        await Task.WhenAll(linksQuery, usersQuery);
+        var users = (await usersQuery).Models.ToDictionary(u => u.Id);
+        return (await linksQuery).Models
+            .Where(l => users.ContainsKey(l.UserId))
+            .ToLookup(l => l.TaskId, l => new ProjectUserDto { Id = l.UserId, Name = users[l.UserId].Name, Email = users[l.UserId].Email });
+    }
+
+    public async Task<(Guid[] Ids, string? Unknown)> FindMembersAsync(string[] emails, int? projectId = null)
+    {
+        if (emails.Length == 0) return ([], null);
+        var current = projectId is null
+            ? []
+            : (await _supabaseClient.From<ProjectUserModel>().Where(l => l.ProjectId == projectId).Get()).Models.Select(l => l.UserId).ToHashSet();
+        var users = (await _supabaseClient.From<UserModel>().Select("id,email,archivedAt").Get()).Models
+            .Where(u => u.ArchivedAt is null || current.Contains(u.Id))
+            .ToDictionary(u => u.Email.ToLowerInvariant(), u => u.Id);
+        var wanted = emails.Select(e => e.Trim().ToLowerInvariant()).Distinct().ToList();
+        return wanted.FirstOrDefault(e => !users.ContainsKey(e)) is { } unknown
+            ? ([], unknown)
+            : (wanted.Select(e => users[e]).ToArray(), null);
+    }
+
     public async Task<ProjectModel?> FindAsync(int id) =>
         await _supabaseClient.From<ProjectModel>().Where(p => p.Id == id).Single();
 
     public async Task<ProjectDetailDto?> GetProjectByIdAsync(int id)
     {
-        var project = await _supabaseClient
-            .From<ProjectModel>()
-            .Select("*")
-            .Where(p => p.Id == id)
-            .Single();
-
-        if (project == null)
-        {
-            return null;
-        }
-
-        var columns = (await _supabaseClient
+        var projectQuery = FindAsync(id);
+        var columnsQuery = _supabaseClient
             .From<ProjectColumnModel>()
             .Where(c => c.ProjectId == id)
             .Order(c => c.Position, Supabase.Postgrest.Constants.Ordering.Ascending)
             .Order(c => c.Id, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Get()).Models;
-        var tasks = (await _supabaseClient
+            .Get();
+        var tasksQuery = _supabaseClient
             .From<ProjectTaskModel>()
             .Where(t => t.ProjectId == id)
             .Order(t => t.CreatedAt, Supabase.Postgrest.Constants.Ordering.Ascending)
-            .Get()).Models.ToLookup(t => t.ColumnId);
+            .Get();
+        var membersQuery = LoadMembersAsync(_supabaseClient.From<ProjectUserModel>().Where(l => l.ProjectId == id).Get());
+        var assigneesQuery = LoadAssigneesAsync(id);
+        await Task.WhenAll(projectQuery, columnsQuery, tasksQuery, membersQuery, assigneesQuery);
+
+        if (await projectQuery is not { } project)
+        {
+            return null;
+        }
+
+        var tasks = (await tasksQuery).Models.ToLookup(t => t.ColumnId);
+        var assignees = await assigneesQuery;
 
         var projectDetail = new ProjectDetailDto
         {
@@ -111,15 +150,15 @@ public class ProjectService : IProjectService
             OnRoadmap = project.OnRoadmap,
             StartDate = project.StartDate,
             Deadline = project.Deadline,
-            Columns = columns.Select(c => new ColumnResponseDto
+            Columns = (await columnsQuery).Models.Select(c => new ColumnResponseDto
             {
                 Id = c.Id,
                 ProjectId = id,
                 Title = c.Title,
                 Color = c.Color,
-                Tasks = tasks[c.Id].Select(TaskService.ToDto).ToList()
+                Tasks = tasks[c.Id].Select(t => TaskService.ToDto(t, assignees[t.Id])).ToList()
             }).ToList(),
-            Users = (await LoadMembersAsync())[id].ToList(),
+            Users = (await membersQuery)[id].ToList(),
             CreatedAt = project.CreatedAt,
             UpdatedAt = project.UpdatedAt
         };
@@ -127,7 +166,7 @@ public class ProjectService : IProjectService
         return projectDetail;
     }
 
-    public async Task CreateProjectAsync(CreateProjectDto createDto, Guid authorId)
+    public async Task CreateProjectAsync(CreateProjectDto createDto, Guid authorId, Guid[] memberIds)
     {
         var newProject = new ProjectModel // dont set id, supabase auto generates since its serial
         {
@@ -158,7 +197,8 @@ public class ProjectService : IProjectService
                 Position = i
             }).ToList());
             // Whoever creates a project is on it.
-            await _supabaseClient.From<ProjectUserModel>().Insert(new ProjectUserModel { ProjectId = projectId, UserId = authorId });
+            await _supabaseClient.From<ProjectUserModel>().Insert(memberIds.Append(authorId).Distinct()
+                .Select(userId => new ProjectUserModel { ProjectId = projectId, UserId = userId }).ToList());
         }
         catch
         {
@@ -168,7 +208,7 @@ public class ProjectService : IProjectService
         }
     }
 
-    public async Task<bool> UpdateProjectAsync(int id, UpdateProjectDto updateDto)
+    public async Task<bool> UpdateProjectAsync(int id, UpdateProjectDto updateDto, Guid[]? memberIds)
     {
         var model = await _supabaseClient.From<ProjectModel>()
             .Where(p => p.Id == id)
@@ -184,7 +224,8 @@ public class ProjectService : IProjectService
         {
             model.Title = updateDto.Title;
         }
-        if (!string.IsNullOrEmpty(updateDto.Description))
+        // An empty description clears it; a missing one leaves it as it is.
+        if (updateDto.Description != null)
         {
             model.Description = updateDto.Description;
         }
@@ -218,7 +259,20 @@ public class ProjectService : IProjectService
             .From<ProjectModel>()
             .Update(model);
 
-        return response.Models.Count > 0;
+        if (response.Models.Count == 0) return false;
+        if (memberIds is not null) await SetMembersAsync(id, memberIds);
+        return true;
+    }
+
+    /// <summary>Makes these the project's members. Adds before removing, so a failure never leaves it with nobody.</summary>
+    private async Task SetMembersAsync(int projectId, Guid[] memberIds)
+    {
+        var current = (await _supabaseClient.From<ProjectUserModel>().Where(l => l.ProjectId == projectId).Get()).Models
+            .Select(l => l.UserId).ToList();
+        var added = memberIds.Except(current).Select(userId => new ProjectUserModel { ProjectId = projectId, UserId = userId }).ToList();
+        if (added.Count > 0) await _supabaseClient.From<ProjectUserModel>().Insert(added);
+        foreach (var userId in current.Except(memberIds))
+            await _supabaseClient.From<ProjectUserModel>().Where(l => l.ProjectId == projectId && l.UserId == userId).Delete();
     }
 
     public async Task DeleteProjectAsync(int id) =>

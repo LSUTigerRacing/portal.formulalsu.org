@@ -9,10 +9,10 @@ public class CreateUserDto
     public required string Name { get; set; }
 
     [JsonPropertyName("system")]
-    public required TRSystem System { get; set; }
+    public TRSystem? System { get; set; }
 
     [JsonPropertyName("subsystem")]
-    public required Subsystem Subsystem { get; set; }
+    public Subsystem? Subsystem { get; set; }
 
     [JsonPropertyName("email")]
     public required string Email { get; set; }

@@ -36,10 +36,17 @@ public class OrderService : IOrderService
     /// </summary>
     private async Task<List<OrderDetailDto>> LoadOrdersAsync()
     {
-        var orders = (await _supabaseClient.From<OrderModel>().Get()).Models;
-        var items = (await _supabaseClient.From<OrderItemModel>().Get()).Models.ToLookup(i => i.OrderId);
-        var reviews = (await _supabaseClient.From<OrderReviewModel>().Get()).Models.ToLookup(r => r.OrderId);
-        var users = (await _supabaseClient.From<UserModel>().Get()).Models.ToDictionary(u => u.Id);
+        // Started together, so the wait is the slowest query, not all four added up.
+        var ordersQuery = _supabaseClient.From<OrderModel>().Get();
+        var itemsQuery = _supabaseClient.From<OrderItemModel>().Get();
+        var reviewsQuery = _supabaseClient.From<OrderReviewModel>().Get();
+        var usersQuery = _supabaseClient.From<UserModel>().Select("id,name,subsystem").Get();
+        await Task.WhenAll(ordersQuery, itemsQuery, reviewsQuery, usersQuery);
+
+        var orders = (await ordersQuery).Models;
+        var items = (await itemsQuery).Models.ToLookup(i => i.OrderId);
+        var reviews = (await reviewsQuery).Models.ToLookup(r => r.OrderId);
+        var users = (await usersQuery).Models.ToDictionary(u => u.Id);
 
         // Order numbers aren't stored: TR{yy}-{nnn} counts orders by creation within each year.
         // Stable as long as orders are never deleted (the API has no delete for them).
@@ -129,7 +136,7 @@ public class OrderService : IOrderService
 
     /// <summary>
     /// The status changes a person can make by hand, from each status. Approved and Denied come only from
-    /// reviews. Matches nextStep in the client's OrderSheet.svelte.
+    /// reviews. Matches nextStep in the client's OrderDetails.svelte.
     /// </summary>
     public static readonly IReadOnlyDictionary<OrderStatus, OrderStatus> NextStatus = new Dictionary<OrderStatus, OrderStatus>
     {

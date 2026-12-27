@@ -14,19 +14,40 @@ type CreateOrderBody = Pick<TRAPI.Order, "name" | "subsystem" | "deadline"> &
 type UpdateOrderBody = Partial<Pick<TRAPI.Order, "name" | "subsystem" | "deadline" | "notes" | "status">>;
 
 type CreateProjectBody = Pick<TRAPI.Project, "title" | "subsystem" | "startDate" | "deadline"> &
-    Partial<Pick<TRAPI.Project, "description" | "priority" | "status" | "onRoadmap">>;
+    Partial<Pick<TRAPI.Project, "description" | "priority" | "status" | "onRoadmap">> & {
+        /** Emails of everyone on the project. The creator is added to a new one either way. */
+        members?: string[];
+    };
 
 type ProjectColumnBody = Pick<TRAPI.ProjectColumn, "title" | "color">;
 
 type CreateProjectTaskBody = Pick<TRAPI.ProjectTask, "title"> &
-    Partial<Pick<TRAPI.ProjectTask, "description" | "priority" | "deadline">>;
+    Partial<Pick<TRAPI.ProjectTask, "description" | "priority" | "deadline">> & {
+        /** Member IDs. */
+        assignees?: string[];
+    };
 
 type UpdateProjectTaskBody = Partial<
     Pick<TRAPI.ProjectTask, "title" | "description" | "deadline" | "priority" | "completed" | "columnId">
->;
+> & {
+    /** Removes the due date (leaving `deadline` out keeps it). */
+    clearDeadline?: boolean;
+    /** Member IDs, replacing who was assigned. */
+    assignees?: string[];
+};
 
 type CreateUserBody = Pick<TRAPI.User, "name" | "email" | "role" | "sid" | "system" | "subsystem" | "gradYear"> &
-    Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize">>;
+    Partial<Pick<TRAPI.User, "hazingStatus" | "feeStatus" | "shirtSize" | "canCreateProjects">>;
+
+export type ImportMember = Pick<TRAPI.User, "name" | "email" | "sid" | "gradYear">;
+
+export interface ImportResult {
+    added: number;
+    /** Emails that already have a member record. */
+    existing: string[];
+    /** Emails of archived members, who are only restored one at a time. */
+    archived: string[];
+}
 
 type UpdateUserBody = Partial<
     Pick<
@@ -41,12 +62,12 @@ type UpdateUserBody = Partial<
         | "shirtSize"
         | "hazingStatus"
         | "feeStatus"
+        | "canCreateProjects"
     >
 >;
 
 type FetchProjectsResponse = Array<
-    Pick<TRAPI.Project, "id" | "title" | "priority" | "status" | "deadline" | "onRoadmap"> & {
-        users: Array<Pick<TRAPI.ProjectUser, "name" | "avatar">>;
+    Pick<TRAPI.Project, "id" | "title" | "subsystem" | "priority" | "status" | "deadline" | "onRoadmap" | "users"> & {
         progress: number;
     }
 >;
@@ -192,6 +213,11 @@ export class API extends Axios {
         await this.get<TRAPI.ProjectTask[]>(`/projects/columns/tasks/list?columnId=${columnId}`);
 
     /**
+     * Fetch the signed-in member's open tasks, across projects.
+     */
+    fetchMyTasks = async () => await this.get<TRAPI.MyTask[]>("/projects/columns/tasks/mine");
+
+    /**
      * Create a project task.
      * @param projectId The project ID.
      * @param columnId The ID of the column to create the task in.
@@ -252,9 +278,6 @@ export class API extends Axios {
      */
     fetchUsers = async () => await this.get<TRAPI.User[]>("/users/list");
 
-    // TODO: Optimize to use this definition of fetchUsers().
-    // fetchUsers = async () => this.get<Array<Pick<TRAPI.User, "id" | "name" | "system" | "subsystem" | "gradYear">>>("/users/list");
-
     /**
      * Fetch a specific user's information.
      * @param id The user's ID.
@@ -262,16 +285,45 @@ export class API extends Axios {
     fetchUser = async (id: TRAPI.User["id"]) => await this.get<TRAPI.User>(`/users/fetch?id=${id}`);
 
     /**
-     * Create a user.
-     * @param data User creation data.
-     */
-    /**
      * Fetch the signed-in member's own record.
      */
     fetchMe = async () => await this.get<TRAPI.User>("/users/me");
 
+    /**
+     * Create a user.
+     * @param data User creation data.
+     */
     createUser = async (data: CreateUserBody) =>
         await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/create", data);
+
+    /**
+     * The archived member with this email, or "" if there's none (the API answers 204).
+     */
+    fetchArchivedUser = async (email: string) =>
+        await this.get<TRAPI.User | "">("/users/archived", { params: { email } });
+
+    /**
+     * Put the archived member with this email back on the team, with these details.
+     */
+    restoreUser = async (data: CreateUserBody) =>
+        await this.post<boolean, AxiosResponse<boolean>, CreateUserBody>("/users/restore", data);
+
+    /**
+     * Add everyone in a sign-up spreadsheet who isn't on the team yet.
+     */
+    importUsers = async (people: ImportMember[]) =>
+        await this.post<ImportResult, AxiosResponse<ImportResult>, ImportMember[]>("/users/import", people);
+
+    /**
+     * Archive members the API marks Inactive or Viewing only. It skips anyone who has become active since.
+     */
+    archiveInactive = async (ids: string[]) =>
+        await this.post<void, AxiosResponse<void>, string[]>("/users/archive-inactive", ids);
+
+    /**
+     * Keep these members: their activity isn't marked again for 60 days.
+     */
+    keepUsers = async (ids: string[]) => await this.post<void, AxiosResponse<void>, string[]>("/users/keep", ids);
 
     /**
      * Update a user.

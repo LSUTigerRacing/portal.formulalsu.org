@@ -57,8 +57,8 @@
     {/snippet}
 </PageHeader>
 
-<div class="grid gap-8 lg:grid-cols-5">
-    <section aria-label="Your details" class="lg:col-span-3 rounded-lg border bg-card p-6">
+<div class="grid gap-8 @3xl:grid-cols-5">
+    <section aria-label="Your details" class="@3xl:col-span-3 rounded-lg border bg-card p-6">
         <div class="flex items-center gap-4">
             <Avatar class="size-16">
                 <AvatarImage src={me.avatar} alt="" />
@@ -66,20 +66,20 @@
             </Avatar>
             <div>
                 <h2 class="text-2xl font-semibold">{me.name}</h2>
-                <p class="text-muted-foreground">{me.role}, {me.subsystem}</p>
+                <p class="text-muted-foreground">{me.role}{me.subsystem ? `, ${me.subsystem}` : ""}</p>
             </div>
         </div>
         <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
             <div><dt class="text-muted-foreground">Email</dt><dd class="font-medium break-all">{me.email}</dd></div>
             <div><dt class="text-muted-foreground">Student ID</dt><dd class="font-medium tabular-nums">{me.sid}</dd></div>
-            <div><dt class="text-muted-foreground">System</dt><dd class="font-medium">{me.system}</dd></div>
-            <div><dt class="text-muted-foreground">Subsystem</dt><dd class="font-medium">{me.subsystem}</dd></div>
+            <div><dt class="text-muted-foreground">System</dt><dd class="font-medium">{me.system ?? "Not assigned yet"}</dd></div>
+            <div><dt class="text-muted-foreground">Subsystem</dt><dd class="font-medium">{me.subsystem ?? "Not assigned yet"}</dd></div>
             <div><dt class="text-muted-foreground">Graduation</dt><dd class="font-medium tabular-nums">{me.gradYear}</dd></div>
             <div><dt class="text-muted-foreground">Shirt size</dt><dd class="font-medium">{me.shirtSize ?? "Not set"}</dd></div>
         </dl>
     </section>
 
-    <section aria-labelledby="checklist-heading" class="lg:col-span-2">
+    <section aria-labelledby="checklist-heading" class="@3xl:col-span-2">
         <h2 id="checklist-heading" class="text-lg font-semibold">Membership checklist</h2>
         <p class="text-sm text-muted-foreground mb-3">
             {remaining ? `${remaining} ${remaining === 1 ? "item needs" : "items need"} your attention.` : "You're all set for the season."}

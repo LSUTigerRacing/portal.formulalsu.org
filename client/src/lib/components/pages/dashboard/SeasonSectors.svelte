@@ -26,22 +26,23 @@
     });
 </script>
 
-<section aria-labelledby="season-heading" class="rounded-xl bg-board text-board-foreground p-6 md:p-8">
+<section aria-labelledby="season-heading" class="rounded-xl bg-board text-board-foreground p-6 @2xl:p-8">
     <div class="flex flex-wrap items-start justify-between gap-6">
         <div>
             <h2 id="season-heading" class="text-sm font-sans font-medium text-board-muted tracking-normal">{season.name}</h2>
-            <p class="mt-1 font-display text-2xl md:text-3xl font-semibold">
+            <p class="mt-1 font-display text-2xl @2xl:text-3xl font-semibold">
                 {status.current ? `${status.current.name} phase` : "Off season"}
             </p>
         </div>
-        <p class="sm:text-end">
-            <span class="block font-display text-4xl md:text-5xl font-semibold tabular-nums leading-none">{status.daysToCompetition}</span>
+        <p class="@lg:text-end">
+            <span class="block font-display text-4xl @2xl:text-5xl font-semibold tabular-nums leading-none">{status.daysToCompetition}</span>
             <span class="text-sm text-board-muted">days to {season.competition.name}</span>
         </p>
     </div>
 
-    <ol class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-6">
-        {#each status.phases as phase (phase.name)}
+    <ol class="mt-8 grid grid-cols-2 @2xl:grid-cols-4 gap-x-3 gap-y-6">
+        <!-- By position: names can repeat for a moment while the season is being edited. -->
+        {#each status.phases as phase, i (i)}
             <li aria-current={phase.state === "current" ? "step" : undefined}>
                 <div
                     class="h-2.5 rounded-full bg-board-track overflow-hidden"

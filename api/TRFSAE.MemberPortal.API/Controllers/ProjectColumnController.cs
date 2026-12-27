@@ -72,7 +72,6 @@ public class ProjectColumnController : ControllerBase
     {
         if (await _ProjectColumnService.FindAsync(id) is not { } column) return NotFound();
         if (await ManageCheckAsync(column.ProjectId) is { } refused) return refused;
-        await _ProjectColumnService.DeleteColumnAsync(id);
-        return Ok();
+        return await _ProjectColumnService.DeleteColumnAsync(column) is { } problem ? Conflict(problem) : Ok();
     }
 }

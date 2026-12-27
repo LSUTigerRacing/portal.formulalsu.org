@@ -7,7 +7,8 @@ namespace TRFSAE.MemberPortal.API.Models;
 [Table("project_task")]
 public class ProjectTaskModel : BaseModel
 {
-    [PrimaryKey("id")]
+    // True sends the ID on insert. The service picks it, then uses it for the rows that point here.
+    [PrimaryKey("id", true)]
     public Guid Id { get; set; }
 
     [Column("projectId")]
@@ -17,7 +18,7 @@ public class ProjectTaskModel : BaseModel
     public Guid ColumnId { get; set; }
 
     [Column("authorId")]
-    public Guid AuthorId { get; set; }
+    public Guid? AuthorId { get; set; }
 
     [Column("title")]
     public string Title { get; set; } = null!;

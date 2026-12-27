@@ -53,12 +53,13 @@ export namespace TRAPI {
         sid: number;
         /**
          * The system of which the {@link subsystem} belongs to.
+         * Null until an admin places them (people imported from the interest form).
          */
-        system: System;
+        system: System | null;
         /**
-         * The primary subsystem the user is a part of.
+         * The primary subsystem the user is a part of. Null when {@link system} is.
          */
-        subsystem: Subsystem;
+        subsystem: Subsystem | null;
         /**
          * The user's expected graduation date.
          */
@@ -80,6 +81,17 @@ export namespace TRAPI {
          * Lets a Member create projects. Leads and admins can by role.
          */
         canCreateProjects: boolean;
+        /** Last time they opened the portal, to within a day. Null if they never have. */
+        lastSeenAt: string | null;
+        /** Last time they changed a project, task, order, or the season. Null if they never have. */
+        lastContributedAt: string | null;
+        /**
+         * How much they use the portal, worked out by the API (`UserDetailDto`). "Viewing only" is a prompt to ask
+         * them, not proof: work done away from the portal doesn't show here.
+         */
+        activity: "Active" | "Viewing only" | "Inactive";
+        /** When they left the team. Null for current members. */
+        archivedAt?: string | null;
         /**
          * Timestamp at which the user was created.
          */
@@ -123,7 +135,7 @@ export namespace TRAPI {
             /**
              * The subsystem the requester belongs to.
              */
-            subsystem: Subsystem;
+            subsystem: Subsystem | null;
         };
         /**
          * The current status of the order.
@@ -221,7 +233,8 @@ export namespace TRAPI {
 
     interface Project {
         id: number;
-        authorId: string;
+        /** Null once the creator is removed from the team. */
+        authorId: string | null;
         title: string;
         description?: string;
         subsystem: Subsystem;
@@ -255,11 +268,12 @@ export namespace TRAPI {
         id: string;
         projectId: number;
         columnId: string;
-        authorId: string;
+        /** Null once the creator is removed from the team. */
+        authorId: string | null;
         /**
-         * For now, expect `avatar` to be an empty string.
+         * Who the task is assigned to. Expect `avatar` to be an empty string.
          */
-        assignees?: Array<Record<"name" | "avatar", string>>;
+        assignees: ProjectUser[];
 
         title: string;
         description?: string;
@@ -269,6 +283,13 @@ export namespace TRAPI {
 
         createdAt: string;
         updatedAt: string;
+    }
+
+    /**
+     * An open task assigned to the signed-in member, shown on Home. `project` is the project's title.
+     */
+    interface MyTask extends Pick<ProjectTask, "id" | "title" | "projectId" | "deadline"> {
+        project: string;
     }
 
     type ProjectUser = Pick<User, "id" | "name" | "email" | "avatar">;

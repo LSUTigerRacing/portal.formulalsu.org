@@ -7,6 +7,7 @@
     import PageHeader from "$lib/components/layout/PageHeader.svelte";
     import SeasonSectors from "$lib/components/pages/dashboard/SeasonSectors.svelte";
     import DueLabel from "$lib/components/pages/dashboard/DueLabel.svelte";
+    import MyReview from "$lib/components/pages/orders/MyReview.svelte";
     import ReviewMeter from "$lib/components/pages/orders/ReviewMeter.svelte";
 
     import { teamApps } from "$lib/config/apps";
@@ -39,17 +40,15 @@
 
 <SeasonSectors season={data.season} next={data.nextOnRoadmap} />
 
-<div class="grid gap-8 lg:grid-cols-5 mt-10">
-    <section aria-labelledby="tasks-heading" class="lg:col-span-3">
+<div class="grid gap-8 @3xl:grid-cols-5 mt-10">
+    <section aria-labelledby="tasks-heading" class="@3xl:col-span-3">
         <div class="flex items-baseline justify-between mb-3">
-            <h2 id="tasks-heading" class="text-lg font-semibold">Your tasks {#if data.tasks}<span class="text-muted-foreground font-sans font-medium tabular-nums">{data.tasks.length}</span>{/if}</h2>
+            <h2 id="tasks-heading" class="text-lg font-semibold">Your tasks <span class="text-muted-foreground font-sans font-medium tabular-nums">{data.tasks.length}</span></h2>
             <a href="/projects" class="text-sm font-semibold text-primary hover:underline underline-offset-4">All projects</a>
         </div>
-        {#if !data.tasks}
-            <p class="rounded-lg border border-dashed p-6 text-muted-foreground">Your assigned tasks will show here soon. For now, find them on each project's board.</p>
-        {:else if data.tasks.length}
+        {#if data.tasks.length}
             <ul class="rounded-lg border bg-card divide-y">
-                {#each data.tasks as task (task.title)}
+                {#each data.tasks as task (task.id)}
                     <li>
                         <a href="/projects/{task.projectId}?task={task.id}" class="flex items-center gap-4 px-4 py-3 hover:bg-accent/60 focus-visible:bg-accent/60 outline-none first:rounded-t-lg last:rounded-b-lg">
                             <span class="min-w-0 grow">
@@ -62,11 +61,11 @@
                 {/each}
             </ul>
         {:else}
-            <p class="rounded-lg border border-dashed p-6 text-muted-foreground">Nothing assigned to you. Pick up a task from a project board.</p>
+            <p class="rounded-lg border border-dashed p-6 text-muted-foreground">Nothing assigned to you. Open a task on a project board to assign yourself.</p>
         {/if}
     </section>
 
-    <section aria-labelledby="review-heading" class="lg:col-span-2">
+    <section aria-labelledby="review-heading" class="@3xl:col-span-2">
         <div class="flex items-baseline justify-between mb-3">
             <h2 id="review-heading" class="text-lg font-semibold">Orders in review <span class="text-muted-foreground font-sans font-medium tabular-nums">{data.toReview.length}</span></h2>
             <a href="/orders" class="text-sm font-semibold text-primary hover:underline underline-offset-4">All orders</a>
@@ -84,6 +83,7 @@
                                 <ReviewMeter reviews={order.reviews} />
                                 <span class="text-xs text-muted-foreground truncate">{order.requester.displayName}</span>
                             </span>
+                            <MyReview {order} />
                         </a>
                     </li>
                 {/each}
@@ -96,7 +96,7 @@
 
 <section aria-labelledby="apps-heading" class="mt-10">
     <h2 id="apps-heading" class="text-lg font-semibold mb-3">Team apps</h2>
-    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
         {#each [...data.apps, ...teamApps] as app (app.url)}
             <li>
                 <a href={app.url} target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 rounded-lg border bg-card px-4 py-3 hover:border-primary/40 hover:bg-accent/40 outline-none focus-visible:ring-2 focus-visible:ring-ring">

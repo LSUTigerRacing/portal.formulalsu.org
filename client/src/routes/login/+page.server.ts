@@ -4,6 +4,9 @@ import { fail, redirect } from "@sveltejs/kit";
 
 import type { Actions, PageServerLoad } from "./$types.js";
 
+/** Public page: send it as HTML, so it shows (and signs people in) before any JavaScript loads. */
+export const ssr = true;
+
 export const load = (async ({ locals, url }) => {
     const next = url.searchParams.get("next");
 

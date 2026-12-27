@@ -15,7 +15,10 @@ public class TaskDetailDto
     public Guid ColumnId { get; set; }
 
     [JsonPropertyName("authorId")]
-    public Guid AuthorId { get; set; }
+    public Guid? AuthorId { get; set; }
+
+    [JsonPropertyName("assignees")]
+    public List<ProjectUserDto> Assignees { get; set; } = [];
 
     [JsonPropertyName("title")]
     public string Title { get; set; } = null!;

@@ -103,3 +103,14 @@ public enum ProjectTaskPriority
     Medium,
     High
 }
+
+/// <summary>How much a member uses the portal. Worked out from their dates (`UserDetailDto`), not stored.</summary>
+public enum Activity
+{
+    Active,
+    /// <summary>They visit, but haven't changed anything lately. A prompt to ask, not proof that they don't contribute.</summary>
+    [EnumMember(Value = "Viewing only"), JsonStringEnumMemberName("Viewing only")]
+    ViewingOnly,
+    /// <summary>They haven't visited lately, or ever.</summary>
+    Inactive
+}

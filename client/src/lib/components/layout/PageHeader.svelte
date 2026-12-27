@@ -19,10 +19,11 @@
     <title>{title} | TigerRacing</title>
 </svelte:head>
 
-<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
-    <div>
-        <div class="flex items-center gap-3">
-            <h1 class="text-3xl font-semibold">{title}</h1>
+<header class="flex flex-wrap items-end justify-between gap-4 mb-8">
+    <!-- The actions drop below the title when there isn't room beside it. -->
+    <div class="grow basis-80 min-w-0">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 class="text-3xl font-semibold min-w-0 break-words">{title}</h1>
             {#if sample}
                 <Badge variant="outline" class="text-muted-foreground" title="The API isn't connected to a database, so this page shows example data.">Sample data</Badge>
             {/if}

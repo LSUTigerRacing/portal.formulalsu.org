@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { dev } from "$app/environment";
     import { page } from "$app/state";
 
     import ExternalLink from "@lucide/svelte/icons/external-link";
@@ -22,8 +23,11 @@
         SidebarMenu,
         SidebarMenuButton,
         SidebarMenuItem,
+        SidebarTrigger,
         useSidebar
     } from "$lib/components/ui/sidebar";
+
+    import DevIdentity from "$lib/components/layout/DevIdentity.svelte";
 
     import { teamApps } from "$lib/config/apps";
     import { canSeeRoster, isSuperadmin } from "$lib/permissions";
@@ -31,12 +35,36 @@
 
     import Logo from "$lib/img/logos/logo.webp";
 
-    const workspace = [
-        { title: "Home", href: "/dashboard", icon: House },
-        { title: "Roadmap", href: "/roadmap", icon: Route },
-        { title: "Projects", href: "/projects", icon: FolderKanban },
-        { title: "Orders", href: "/orders", icon: Package }
-    ];
+    interface NavItem {
+        title: string
+        href: string
+        icon: typeof House
+    }
+
+    // Grouped by the job someone came to do, in the order a season runs: plan and build, get parts, look after the team.
+    const groups = $derived<Array<{ label?: string, items: NavItem[] }>>([
+        { items: [{ title: "Home", href: "/dashboard", icon: House }] },
+        {
+            label: "Plan and build",
+            items: [
+                { title: "Roadmap", href: "/roadmap", icon: Route },
+                { title: "Projects", href: "/projects", icon: FolderKanban }
+            ]
+        },
+        { label: "Parts", items: [{ title: "Orders", href: "/orders", icon: Package }] },
+        // Leads and admins. In local development, "View as" in the footer switches roles.
+        ...(page.data.me && canSeeRoster(page.data.me)
+            ? [
+                  {
+                      label: "People",
+                      items: [
+                          { title: "Members", href: "/members", icon: Users },
+                          ...(page.data.member && isSuperadmin(page.data.me) ? [{ title: "App access", href: "/access", icon: KeyRound }] : [])
+                      ]
+                  }
+              ]
+            : [])
+    ]);
 
     // Signed-in person and their apps, from the (app) layout's server load. Sample data in local dev without Supabase.
     // The Google profile (with photo) when signed in, else the member record (the sample member in local dev).
@@ -50,11 +78,12 @@
     const isActive = (href: string): boolean => page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 </script>
 
-{#snippet navItem(item: (typeof workspace)[number])}
+{#snippet navItem(item: NavItem)}
     <SidebarMenuItem>
-        <SidebarMenuButton isActive={isActive(item.href)} size="lg" class="h-10">
+        <SidebarMenuButton isActive={isActive(item.href)} class="h-10" tooltipContent={item.title}>
             {#snippet child({ props })}
-                <a href={item.href} onclick={close} aria-current={isActive(item.href) ? "page" : undefined} {...props}>
+                <!-- After the props, which carry the tooltip's own click handler. -->
+                <a {...props} href={item.href} onclick={close} aria-current={isActive(item.href) ? "page" : undefined}>
                     <item.icon />
                     <span>{item.title}</span>
                 </a>
@@ -63,40 +92,31 @@
     </SidebarMenuItem>
 {/snippet}
 
-<Sidebar>
-    <SidebarHeader class="px-4 pt-5 pb-3">
-        <a href="/dashboard" onclick={close} class="block w-fit rounded-md">
+<!-- Collapses to a strip of icons, which gives a project board the room. Ctrl/Cmd+B works too. -->
+<Sidebar collapsible="icon">
+    <SidebarHeader class="flex-row items-center justify-between ps-4 pt-5 pb-3 group-data-[collapsible=icon]:px-2">
+        <a href="/dashboard" onclick={close} class="block w-fit rounded-md group-data-[collapsible=icon]:hidden">
             <img src={Logo} alt="TigerRacing home" class="h-7" />
         </a>
+        <SidebarTrigger class="size-8" title={sidebar.open ? "Collapse menu" : "Expand menu"} aria-expanded={sidebar.isMobile ? sidebar.openMobile : sidebar.open} />
     </SidebarHeader>
 
     <SidebarContent>
-        <SidebarGroup>
-            <SidebarGroupContent>
-                <SidebarMenu>
-                    {#each workspace as item (item.href)}
-                        {@render navItem(item)}
-                    {/each}
-                </SidebarMenu>
-            </SidebarGroupContent>
-        </SidebarGroup>
-
-        <!-- Leads and admins. In local development the sample member is a Superadmin, so these can be tested. -->
-        {#if page.data.me && canSeeRoster(page.data.me)}
-            <SidebarGroup>
-                <SidebarGroupLabel>Admin</SidebarGroupLabel>
+        {#each groups as { label, items } (items[0]!.href)}
+            <SidebarGroup class="py-1.5">
+                {#if label}<SidebarGroupLabel>{label}</SidebarGroupLabel>{/if}
                 <SidebarGroupContent>
                     <SidebarMenu>
-                        {@render navItem({ title: "Members", href: "/members", icon: Users })}
-                        {#if page.data.member && isSuperadmin(page.data.me)}
-                            {@render navItem({ title: "App access", href: "/access", icon: KeyRound })}
-                        {/if}
+                        {#each items as item (item.href)}
+                            {@render navItem(item)}
+                        {/each}
                     </SidebarMenu>
                 </SidebarGroupContent>
             </SidebarGroup>
-        {/if}
+        {/each}
 
-        <SidebarGroup>
+        <!-- These have no icons of their own to shrink to. -->
+        <SidebarGroup class="group-data-[collapsible=icon]:hidden">
             <SidebarGroupLabel>Team apps</SidebarGroupLabel>
             <SidebarGroupContent>
                 <SidebarMenu>
@@ -118,11 +138,12 @@
     </SidebarContent>
 
     <SidebarFooter class="border-t">
+        {#if dev && page.data.sampleMe}<DevIdentity />{/if}
         <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton isActive={isActive("/profile")} size="lg">
+                <SidebarMenuButton isActive={isActive("/profile")} size="lg" tooltipContent="My profile">
                     {#snippet child({ props })}
-                        <a href="/profile" onclick={close} {...props}>
+                        <a {...props} href="/profile" onclick={close}>
                             <Avatar class="size-8">
                                 <AvatarImage src={me.avatar} alt="" />
                                 <AvatarFallback class="bg-secondary text-secondary-foreground text-xs font-semibold">{initials(me.name)}</AvatarFallback>
@@ -138,9 +159,9 @@
             {#if page.data.member}
                 <SidebarMenuItem>
                     <form method="POST" action="/logout">
-                        <SidebarMenuButton>
+                        <SidebarMenuButton tooltipContent="Sign out">
                             {#snippet child({ props })}
-                                <button type="submit" {...props}>
+                                <button {...props} type="submit">
                                     <LogOut />
                                     <span>Sign out</span>
                                 </button>

@@ -2,7 +2,10 @@ import { dev } from "$app/environment";
 import { env } from "$env/dynamic/public";
 import { cookieDomain, toMember } from "$lib/auth";
 import { createServerClient } from "@supabase/ssr";
-import { error, type Handle } from "@sveltejs/kit";
+import { error, type Handle, type ResolveOptions } from "@sveltejs/kit";
+
+// Preload the fonts too, so text doesn't wait for the stylesheet before its font starts downloading.
+const preload: ResolveOptions["preload"] = ({ type }) => type !== "asset";
 
 /**
  * Runs on every request to the portal's server. It reads the shared sign-in cookie, refreshes it when it's
@@ -14,7 +17,7 @@ export const handle: Handle = async ({ event, resolve }) => {
         if (!dev) error(500, "Sign-in isn't configured.");
         event.locals.supabase = null;
         event.locals.member = null;
-        return await resolve(event);
+        return await resolve(event, { preload });
     }
 
     event.locals.supabase = createServerClient(env.PUBLIC_SUPABASE_URL, env.PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
@@ -23,7 +26,8 @@ export const handle: Handle = async ({ event, resolve }) => {
             getAll: () => event.cookies.getAll(),
             setAll: cookies => {
                 for (const { name, value, options } of cookies) {
-                    event.cookies.set(name, value, { ...options, path: "/" });
+                    // Dev runs on plain http, where Safari drops Secure cookies and sign-in never finishes.
+                    event.cookies.set(name, value, { ...options, path: "/", secure: !dev });
                 }
             }
         }
@@ -33,5 +37,5 @@ export const handle: Handle = async ({ event, resolve }) => {
     const { data } = await event.locals.supabase.auth.getClaims();
     event.locals.member = data ? toMember(data.claims) : null;
 
-    return await resolve(event);
+    return await resolve(event, { preload });
 };

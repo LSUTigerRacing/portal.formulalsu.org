@@ -27,27 +27,12 @@ Every table has RLS on with no policies for `anon` or `authenticated`. The brows
 
 The API's `SupabaseKey` must therefore be the **secret** (service role) key.
 
-## One-time: adopting migrations on an existing database
+## Setting up a database
 
-Production was built with `drizzle-kit push`, so it already has the tables `20261220224153_baseline` creates. Before the first `bun db:migrate`:
+Production was rebuilt from these migrations on 2026-12-26, starting with `20261220224153_baseline`. `drizzle.__drizzle_migrations` records what has run, so there's no baseline to record by hand: new migrations only need `bun db:migrate`.
 
-1. Make sure production matches the baseline. `bunx --bun drizzle-kit pull --config src/drizzle.config.ts --out /tmp/prod` and compare, or check that the last `push` was from this schema. Older constraint names (`_fk`, `_pk`, `_unique`) are fine: `adopt_constraint_names` renames them.
-2. Record the baseline as applied, so `migrate` skips it:
+For a new, empty Supabase project:
 
-```sql
-create schema if not exists drizzle;
-create table if not exists drizzle.__drizzle_migrations (
-  id serial primary key, hash text not null, created_at bigint, name text, applied_at timestamptz default now()
-);
-insert into drizzle.__drizzle_migrations (hash, created_at, name) values
-  ('6d9b9730abf41f3f8bf1eb1cece152946bc8d33fc67ac8e5512e7ce22f8dd184', 1797806513000, '20261220224153_baseline');
-```
-
-3. Look for rows the new checks reject. If any exist, `db:migrate` fails and changes nothing until they're fixed:
-
-```sql
-select * from order_item where quantity <= 0 or price < 0;
-select * from project where deadline < "startDate";
-```
-
-4. Run `bun db:migrate`. It applies everything after the baseline.
+1. Set `DATABASE_URL` in `.env` and run `bun db:migrate`. It creates everything, including the 2026–27 season.
+2. Run `sql/access.sql` in the Supabase SQL editor, then turn on the hook it installs (Authentication → Hooks → Custom Access Token).
+3. Add the first person by hand: the `apps` and `access` rows in `sql/seed-access.sql`, and a `user` row with the role `Superadmin`. They can add everyone else on `/members`.

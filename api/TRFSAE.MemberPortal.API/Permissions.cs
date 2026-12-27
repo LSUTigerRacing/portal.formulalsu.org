@@ -35,10 +35,11 @@ public static class Permissions
     };
 
     /// <summary>Whether the caller leads the area a subsystem is in: their own subsystem, or their whole system.</summary>
-    public static bool Leads(UserDetailDto me, Subsystem subsystem) => me.Role switch
+    /// <remarks>No subsystem means nobody's area, even for a lead who has none either.</remarks>
+    public static bool Leads(UserDetailDto me, Subsystem? subsystem) => subsystem is { } area && me.Role switch
     {
-        Role.SubsystemLead => me.Subsystem == subsystem,
-        Role.SystemLead => SystemOf[subsystem] == me.System,
+        Role.SubsystemLead => me.Subsystem == area,
+        Role.SystemLead => SystemOf[area] == me.System,
         _ => false
     };
 
@@ -46,16 +47,32 @@ public static class Permissions
     public static bool CanCreateProjects(UserDetailDto me) => me.Role != Role.Member || me.CanCreateProjects;
 
     /// <summary>A project's creator, the leads of its area, and admins can change or delete it and its board's columns.</summary>
-    public static bool CanManageProject(UserDetailDto me, Guid authorId, Subsystem subsystem) =>
+    public static bool CanManageProject(UserDetailDto me, Guid? authorId, Subsystem subsystem) =>
         IsAdmin(me) || authorId == me.Id || Leads(me, subsystem);
 
     /// <summary>Everyone sees their own orders. Leads see their area's. Finance and admins see all.</summary>
     public static bool CanSeeOrder(UserDetailDto me, Guid requesterId, Subsystem subsystem) =>
         IsFinance(me) || IsAdmin(me) || requesterId == me.Id || Leads(me, subsystem);
 
-    /// <summary>Everyone sees their own record. Leads see their area's members (read-only). Admins see all.</summary>
+    /// <summary>
+    /// Everyone sees their own record. Leads see their area's members (read-only) and Members nobody has placed yet.
+    /// Admins see all.
+    /// </summary>
     public static bool CanSeeMember(UserDetailDto me, UserDetailDto member) =>
-        IsAdmin(me) || member.Id == me.Id || Leads(me, member.Subsystem);
+        IsAdmin(me) || member.Id == me.Id || Leads(me, member.Subsystem) || (IsUnplaced(member) && LeadsAnArea(me));
+
+    /// <summary>Leads bring Members nobody has placed yet into their own area. Moving someone who has a subsystem is for admins.</summary>
+    public static bool CanPlaceMember(UserDetailDto me, UserDetailDto member, TRSystem? system, Subsystem? subsystem) =>
+        IsUnplaced(member) && Leads(me, subsystem) && SystemOf[subsystem!.Value] == system;
+
+    private static bool IsUnplaced(UserDetailDto member) => member.Role == Role.Member && member.Subsystem is null;
+
+    private static bool LeadsAnArea(UserDetailDto me) => me.Role switch
+    {
+        Role.SubsystemLead => me.Subsystem is not null,
+        Role.SystemLead => me.System is not null,
+        _ => false
+    };
 
     /// <summary>Leads and admins edit the season roadmap: its phases, milestones and competition.</summary>
     public static bool CanEditSeason(UserDetailDto me) => IsAdmin(me) || me.Role is Role.SystemLead or Role.SubsystemLead;

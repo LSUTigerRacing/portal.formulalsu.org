@@ -48,6 +48,10 @@ builder.Services.AddSingleton(provider =>
     // Synchronously initialize the client
     client.InitializeAsync().GetAwaiter().GetResult();
 
+    // Off by default, and then every write with a role, status, priority or subsystem sends the C# enum's number,
+    // which Postgres refuses. Uses the names in Enums.cs.
+    client.Postgrest.Options.SerializeEnumsAsStrings = true;
+
     return client;
 });
 
@@ -78,8 +82,10 @@ builder.Services.AddSingleton(provider =>
             .RequireAssertion(ctx => PortalAccess.Level(ctx.User) is not null)
             .Build())
         // Managing members (adding, removing, roles, dues) is for portal admins: the Admin and Superadmin roles.
+        // A named policy replaces the fallback one, so it has to check portal access itself.
         .AddPolicy(PortalAccess.AdminPolicy, policy => policy
             .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => PortalAccess.Level(ctx.User) is not null)
             .RequireAssertion(async ctx => ctx.Resource is HttpContext http
                 && await PortalAccess.MemberAsync(ctx.User, http.RequestServices.GetRequiredService<IUserService>()) is { } me
                 && Permissions.IsAdmin(me)));
@@ -89,7 +95,14 @@ builder.Services.AddSingleton(provider =>
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+    });
+
+// Member, project, and order lists are repetitive JSON, so they shrink a lot.
+builder.Services.AddResponseCompression();
 
 // CORS stuff
 builder.Services.AddCors(options =>
@@ -105,6 +118,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseResponseCompression();
 app.UseCors("AllowReactApp");
 
 // Configure the HTTP request pipeline.
@@ -117,6 +131,24 @@ if (app.Environment.IsDevelopment())
 // app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+// A saved change to the team's work counts as contributing. Changes to member records don't: updating your own shirt
+// size isn't work on the car. A failure here is only logged, since the change itself has already saved.
+app.Use(async (context, next) =>
+{
+    await next();
+    string[] work = ["/api/projects", "/api/orders", "/api/season"];
+    if (HttpMethods.IsGet(context.Request.Method) || context.Response.StatusCode is < 200 or > 299
+        || !work.Any(path => context.Request.Path.StartsWithSegments(path))) return;
+    try
+    {
+        var users = context.RequestServices.GetRequiredService<IUserService>();
+        if (await PortalAccess.MemberIdAsync(context.User, users) is { } id) await users.ContributedAsync(id);
+    }
+    catch (Exception e)
+    {
+        app.Logger.LogError(e, "Couldn't record a contribution");
+    }
+});
 app.MapControllers();
 app.Run();
 
@@ -151,4 +183,15 @@ sealed class JwksRetriever : IConfigurationRetriever<JsonWebKeySet>
 {
     public async Task<JsonWebKeySet> GetConfigurationAsync(string address, IDocumentRetriever retriever, CancellationToken cancel) =>
         new(await retriever.GetDocumentAsync(address, cancel));
+}
+
+/// <summary>
+/// Sends times in UTC whatever the server's time zone. Deadlines are midnight UTC and the client keeps only the day,
+/// so in Louisiana's time zone Jan 2 would go out as Jan 1, 6 PM and show a day early.
+/// </summary>
+sealed class UtcDateTimeConverter : JsonConverter<DateTime>
+{
+    public override DateTime Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.GetDateTime();
+    public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value);
 }

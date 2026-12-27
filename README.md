@@ -55,6 +55,14 @@ bun dev
 ```
 
 ## Production
+To build and start the client, run the following in the `client` directory. It serves its own files compressed and cached.
+`ORIGIN` is the portal's public address; without it, sign-in can redirect to the wrong place. `HOST` and `PORT` default to `0.0.0.0` and `3000`.
+```sh
+bun run build
+ORIGIN=https://portal.formulalsu.org bun run ./build/index.js
+```
+The client doesn't forward `/api` in production (only the dev server does), so the web server in front has to send `/api` to the API.
+
 To apply new database migrations, navigate to the `database` directory and run the following. See `database/README.md` for the one-time setup on an existing database.
 ```sh
 bun db:migrate

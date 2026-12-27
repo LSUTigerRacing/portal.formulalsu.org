@@ -153,6 +153,11 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
+/* The generated NativeSelect wraps its <select> in a w-fit box, so it ignores `class="w-full"`. Fill the parent, like Input does. */
+[data-slot="native-select-wrapper"] {
+    width: 100%;
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

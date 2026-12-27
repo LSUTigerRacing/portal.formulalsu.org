@@ -1,60 +1,63 @@
 <script lang="ts">
-    import ChevronRight from "@lucide/svelte/icons/chevron-right";
-
-    import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar";
-
     import DueLabel from "$lib/components/pages/dashboard/DueLabel.svelte";
+    import AvatarStack from "$lib/components/pages/projects/AvatarStack.svelte";
 
     import type { API } from "$lib/modules/API";
-    import { initials, type Unpacked } from "$lib/utils";
+    import type { Unpacked } from "$lib/utils";
+
+    import { priorityTone } from "../kanban/helpers.ts";
+
+    import { projectColumns, statusTone, subsystemDot } from "./helpers.ts";
 
     import { ProjectStatus } from "@/common/config/enums.ts";
 
-    const { project }: { project: Unpacked<Awaited<ReturnType<API["fetchProjects"]>>["data"]> } = $props();
-
-    const statusTone: Record<ProjectStatus, string> = {
-        [ProjectStatus.Active]: "bg-go-soft text-go",
-        [ProjectStatus.OnHold]: "bg-caution-soft text-caution",
-        [ProjectStatus.Draft]: "bg-muted text-muted-foreground",
-        [ProjectStatus.Completed]: "bg-accent text-accent-foreground"
-    };
+    /** `showStatus` is off where the list is already grouped by status. */
+    const { project, showStatus = true }: {
+        project: Unpacked<Awaited<ReturnType<API["fetchProjects"]>>["data"]>
+        showStatus?: boolean
+    } = $props();
 </script>
 
-<a
-    href="/projects/{project.id}"
-    class="grid grid-cols-[1fr_auto] md:grid-cols-[minmax(0,2fr)_6.5rem_minmax(0,1.4fr)_8rem_5.5rem] items-center gap-x-6 gap-y-2 px-4 py-4 hover:bg-accent/50 focus-visible:bg-accent/50 outline-none"
->
-    <span class="min-w-0">
-        <span class="block font-semibold truncate">{project.title}</span>
-        <span class="block text-sm text-muted-foreground">{project.priority} priority</span>
-    </span>
+{#snippet tag(text: string, tone: string)}
+    <span class="inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap {tone}">{text}</span>
+{/snippet}
 
-    <span class="justify-self-end md:justify-self-start inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold {statusTone[project.status]}">{project.status}</span>
-
-    <span class="col-span-2 md:col-span-1 flex items-center gap-3">
-        <span class="h-1.5 grow rounded-full bg-muted overflow-hidden" aria-hidden="true">
-            <span class="block h-full rounded-full bg-primary" style:width="{project.progress}%"></span>
+<!-- Wide: one line, every fact in its own column. Narrow: the name gets its own line and the rest wraps under it. -->
+<div class="@container">
+    <a
+        href="/projects/{project.id}"
+        class="flex flex-wrap @3xl:flex-nowrap items-center gap-x-4 @3xl:gap-x-6 gap-y-3 px-5 py-3.5 hover:bg-accent/50 focus-visible:bg-accent/50 outline-none"
+    >
+        <span class="flex min-w-0 basis-full @3xl:basis-0 grow flex-col gap-0.5">
+            <span class="font-semibold truncate" title={project.title}>{project.title}</span>
+            <span class="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <span class="size-2 shrink-0 rounded-full {subsystemDot(project.subsystem)}" aria-hidden="true"></span>
+                {project.subsystem}
+            </span>
         </span>
-        <span class="text-sm font-semibold tabular-nums w-10 text-end">{project.progress}%<span class="sr-only"> complete</span></span>
-    </span>
 
-    <span class="hidden md:block">
-        {#if project.status === ProjectStatus.Completed}
-            <span class="text-xs font-semibold text-muted-foreground">Finished</span>
-        {:else}
-            <DueLabel date={project.deadline} />
-        {/if}
-    </span>
-
-    <span class="hidden md:flex items-center justify-end gap-3">
-        <span class="flex -space-x-2" aria-label="{project.users.length} {project.users.length === 1 ? "member" : "members"}">
-            {#each project.users.slice(0, 3) as user (user.name)}
-                <Avatar class="size-7 ring-2 ring-card">
-                    <AvatarImage src={user.avatar} alt="" />
-                    <AvatarFallback class="text-[10px] font-semibold bg-accent text-accent-foreground">{initials(user.name)}</AvatarFallback>
-                </Avatar>
-            {/each}
+        <!-- Two tags leave no room beside them on a phone, so they get their own line. -->
+        <span class="flex gap-2 {showStatus ? "basis-full" : ""} @3xl:contents">
+            {#if showStatus}<span class="flex shrink-0 @3xl:w-24">{@render tag(project.status, statusTone[project.status])}</span>{/if}
+            <span class="flex shrink-0 {projectColumns.priority}">{@render tag(project.priority, priorityTone[project.priority])}<span class="sr-only"> priority</span></span>
         </span>
-        <ChevronRight class="size-4 text-muted-foreground" aria-hidden="true" />
-    </span>
-</a>
+
+        <span class="flex min-w-28 grow @3xl:grow-0 shrink-0 items-center gap-3 {projectColumns.progress}">
+            <span class="h-1.5 grow rounded-full bg-muted overflow-hidden" aria-hidden="true">
+                <span class="block h-full rounded-full {project.progress === 100 ? "bg-go" : "bg-primary"}" style:width="{project.progress}%"></span>
+            </span>
+            <span class="text-sm tabular-nums w-10 text-end">{project.progress}%<span class="sr-only"> complete</span></span>
+        </span>
+
+        <span class="flex shrink-0 {projectColumns.due}">
+            {#if project.status === ProjectStatus.Completed}
+                <span class="text-xs font-semibold text-muted-foreground">Finished</span>
+            {:else}
+                <DueLabel date={project.deadline} />
+            {/if}
+        </span>
+
+        <!-- No room on a phone; the project's page lists them. -->
+        <span class="hidden @lg:flex shrink-0 justify-end {projectColumns.members}"><AvatarStack people={project.users} max={2} /></span>
+    </a>
+</div>

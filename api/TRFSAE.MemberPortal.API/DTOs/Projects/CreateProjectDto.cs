@@ -29,4 +29,8 @@ public class CreateProjectDto
     /// <summary>Whether the project counts toward the season roadmap. Defaults to yes.</summary>
     [JsonPropertyName("onRoadmap")]
     public bool? OnRoadmap { get; set; }
+
+    /// <summary>Emails of everyone on the project besides its creator, who is always added.</summary>
+    [JsonPropertyName("members")]
+    public string[]? Members { get; set; }
 }

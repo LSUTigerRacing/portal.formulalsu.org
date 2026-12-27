@@ -27,7 +27,7 @@
     } = $props();
 
     const blankItem = (): TRAPI.OrderItem => ({ id: crypto.randomUUID(), name: "", partNumber: "", supplier: "", url: "", quantity: 1, price: 0 });
-    const blank = (): Draft => ({ name: "", subsystem: page.data.me.subsystem, deadline: "", notes: "", items: [blankItem()] });
+    const blank = (): Draft => ({ name: "", subsystem: page.data.me.subsystem ?? Subsystem.Frame, deadline: "", notes: "", items: [blankItem()] });
 
     let draft = $state(blank());
     let submitting = $state(false);

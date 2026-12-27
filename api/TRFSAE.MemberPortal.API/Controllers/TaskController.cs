@@ -29,6 +29,11 @@ public class TaskController : ControllerBase
         return Ok(tasks);
     }
 
+    /// <summary>The caller's open tasks across every project, for Home.</summary>
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMyTasks() =>
+        await PortalAccess.MemberIdAsync(User, _userService) is { } me ? Ok(await _TaskService.GetOpenTasksForAsync(me)) : Forbid();
+
     [HttpGet("fetch")]
     public async Task<IActionResult> GetTaskById([FromQuery] Guid id)
     {
