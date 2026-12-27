@@ -1,5 +1,6 @@
 # Production, beside whatever else the server runs. How it fits together and how to use it: deploy/README.md.
 # VERSION and the ports come from a file named .env next to this one, which exists only on the server.
+# Deploy with guard.sh, not `docker compose up`: it undoes a deploy that disturbs the server's other sites.
 name: portal
 
 # Shared by all three. They restart after a crash and after a reboot, unless someone stopped them on purpose.
@@ -7,8 +8,19 @@ x-service: &service
     restart: unless-stopped
     # Without this, a .NET app that crashes hangs instead of exiting, so it never gets restarted.
     init: true
-    # A runaway portal gets restarted instead of taking memory from the server's other sites.
-    mem_limit: 512m
+    # The kernel holds the portal to these, so it can't starve the server's other sites. When memory runs out anyway,
+    # oom_score_adj makes the portal the first thing the kernel stops. Low cpu_shares means it waits its turn.
+    mem_limit: 384m
+    memswap_limit: 384m
+    oom_score_adj: 800
+    cpus: 0.75
+    cpu_shares: 256
+    pids_limit: 256
+    # It can't write to the disk (only to a little memory at /tmp) or gain any extra rights.
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     # Unlike Docker's default, this deletes old logs instead of filling the disk.
     logging: { driver: local }
 
@@ -36,6 +48,8 @@ services:
         profiles: [web]
         image: caddy:2.11.9-alpine
         ports: ["443:443"]
+        cap_add: [NET_BIND_SERVICE]
+        tmpfs: ["/tmp:size=16m", "/data:size=16m", "/config:size=16m"]
         volumes:
             - ./Caddyfile:/etc/caddy/Caddyfile:ro
             - ${PORTAL_CONFIG:-/etc/portal}/certs:/certs:ro

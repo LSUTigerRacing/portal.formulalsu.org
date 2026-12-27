@@ -2,7 +2,7 @@
 
 The portal runs on a DigitalOcean droplet (a rented Linux computer) at `https://portal.formulalsu.org`.
 
-**The droplet is shared.** The team's Shopify setup already runs there. Every step here adds something beside it, and none should stop, replace or reconfigure what's already running. If a step seems to need that, stop and ask whoever looks after it.
+**The droplet is shared.** The team shop (`shop.formulalsu.org`) already runs there. Every step here adds something beside it, and none should stop, replace or reconfigure what's already running. If a step seems to need that, stop and ask whoever looks after it.
 
 ## How the pieces fit
 
@@ -35,7 +35,8 @@ droplet
 | --- | --- |
 | `client.Dockerfile`, `api.Dockerfile` | How to turn the code into something runnable (an "image") |
 | `send.sh` | Builds both images on your computer and copies them to the server |
-| `compose.yaml` | What runs on the server, on which ports, what restarts |
+| `guard.sh` | Deploys on the server, and undoes it if anything else there changed |
+| `compose.yaml` | What runs on the server, on which ports, with which limits |
 | `nginx.conf` | The portal's site, if the server already runs nginx |
 | `Caddyfile` | The same, if the server has no web server |
 | `../.dockerignore` | What to keep out of the images, above all `.env` files |
@@ -49,11 +50,35 @@ These files exist only on the server. Git never sees them.
 | `/etc/portal/api.env` | `SupabaseUrl`, `SupabaseKey` (the secret key) |
 | `/etc/portal/client.env` | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
 | `/etc/portal/certs/` | `origin.pem`, `origin.key` (the HTTPS certificate and its key) |
-| `/opt/portal/deploy/.env` | `VERSION`, and if needed `CLIENT_PORT`, `API_PORT`, `COMPOSE_PROFILES`. No secrets |
+| `/opt/portal/deploy/.env` | `NEIGHBOR_URLS`, `VERSION` (written by `guard.sh`), and if needed `CLIENT_PORT`, `API_PORT`, `COMPOSE_PROFILES`. No secrets |
 
 `ORIGIN` and `ASPNETCORE_ENVIRONMENT` are the same everywhere and not secret, so they're in `compose.yaml`. `ORIGIN` is the public address, used to build the link Google sends people back to. `ASPNETCORE_ENVIRONMENT=Production` turns off the API explorer.
 
 Anything named `PUBLIC_` is sent to every visitor's browser. Never put a secret key in one.
+
+## What keeps the portal and the shop apart
+
+Two guards. The first is always on: the Linux kernel enforces it through the limits in `compose.yaml`.
+
+| If the portal... | then |
+| --- | --- |
+| uses too much memory | at 384 MB per app, the kernel stops that app's process and Docker restarts it |
+| is running when the whole server is out of memory | the kernel stops the portal first (`oom_score_adj`) |
+| uses too much CPU | it's capped, and the shop goes first when both want it |
+| starts endless processes, or fills the disk | it can't: there's a process limit, and it can't write to the disk |
+| is broken into | the attacker has no extra rights and is inside a container without the shop's files |
+
+The second is `guard.sh`, which does every deploy and rollback. Before starting, it refuses if a port belongs to another program, if memory or disk is short, or if the shop is already down. Then it notes every other open port, every other container and whether the shop answers. If any of those changed after the deploy, or the portal doesn't work, it puts the old version back.
+
+The other way round, the shop has its own 512 MB limit, set by whoever runs it.
+
+**What this can't stop:**
+
+- Anyone signed in as `root`, or able to run `docker`, can change or delete anything. Use `guard.sh`, not `docker compose up`.
+- Both share one computer. If the droplet, Docker or nginx goes down, both go down.
+- They share a sign-in cookie. The portal sets it for all of `.formulalsu.org`, so that one sign-in works in every team app. That means the browser also sends it to the shop, and code on the shop's pages could read it.
+
+Separate droplets would fix the first two. Only changing the cookie fixes the third.
 
 ## First setup
 
@@ -61,31 +86,37 @@ Do these in order. Commands run on the droplet as `root` unless it says otherwis
 
 ### 1. Look before touching anything
 
-We don't know yet exactly what the Shopify setup is. Ask whoever set it up, and run these. They only read.
+On 2026-12-27 the droplet had Ubuntu 24.04, 1 CPU, 2 GB of memory (1.3 GB available) and 43 GB of free disk. nginx had ports 80 and 443, and the shop ran in a container on `127.0.0.1:3000`. Docker was installed, but not Docker Compose. Check that this is still true. These commands only read:
 
 ```sh
 ss -tlnp                       # what's listening, and which program
-systemctl --type=service --state=running
-docker ps                      # "command not found" means Docker isn't installed
+docker ps
 free -h                        # look at "available"
 df -h /                        # look at "Avail"
-uname -m                       # should be x86_64
 ```
 
 Write down:
 
 - **Who has port 443?** That decides step 6. `docker-proxy` means it's a web server inside a container.
 - **Are 8301 and 8302 free?** If not, pick two other ports and use them everywhere below.
-- **Is there room?** The portal normally uses about 200 MB of memory, and is stopped from passing 512 MB for each app. Have at least 1 GB available and 3 GB of free disk. If there's less, get a bigger droplet or a separate one rather than squeezing the shop.
-- **Which addresses does the shop use?** Open them now, so you know what "still working" looks like. Check them again after steps 2, 6 and 7.
+- **Is there room?** The portal normally uses about 200 MB of memory, and is stopped from passing 384 MB for each app. Have at least 1 GB available and 3 GB of free disk. If there's less, get a bigger droplet or a separate one rather than squeezing the shop.
+- **What does the shop look like?** Open it now, so you know what "still working" looks like. Check it again after steps 2, 6 and 7.
 
 Take a droplet snapshot in DigitalOcean (**Backups & Snapshots**) before continuing. It's the way back if something goes badly wrong.
 
 ### 2. Docker
 
-If `docker ps` worked, Docker is there already. Don't reinstall or upgrade it: that restarts every container, including other people's. Check that `docker compose version` says 2.20 or later. If it's older, ask before changing it.
+Docker is there already. Don't reinstall or upgrade it: that restarts every container, including the shop. Only Compose is missing. Look at what installing it would do first:
 
-If it isn't installed, follow [Docker's Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/) (the `apt` repository). Installing it changes the server's network rules, so check the shop afterwards.
+```sh
+apt-get install -s docker-compose-v2    # -s only simulates
+```
+
+It should say `0 upgraded, 1 newly installed`. If it wants to upgrade or remove anything, stop. Otherwise:
+
+```sh
+apt-get install docker-compose-v2
+```
 
 `systemctl is-enabled docker` should say `enabled`. That's what brings the portal back after a reboot.
 
@@ -125,26 +156,24 @@ Write down when it expires: Cloudflare doesn't send reminders.
 deploy/send.sh root@<droplet address>
 ```
 
-It ends by printing a version. **On the droplet**, put it in `/opt/portal/deploy/.env`:
+It ends by printing a version. **On the droplet**, create `/opt/portal/deploy/.env` with the sites that must keep working, separated by spaces:
 
 ```sh
-VERSION=<the version it printed>
-# Only if 8301 or 8302 was taken:
+NEIGHBOR_URLS="https://shop.formulalsu.org/"
+# Only if 8301 or 8302 is taken:
 # CLIENT_PORT=8301
 # API_PORT=8302
 ```
 
-Then start them and check:
+Then look, and deploy:
 
 ```sh
 cd /opt/portal/deploy
-docker compose up -d
-docker compose ps
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8301/login               # 200: the client
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8302/api/season/fetch    # 401: the API refuses strangers
+./guard.sh              # only looks, and lists what it will protect
+./guard.sh <version>
 ```
 
-If you see `port is already allocated`, something else has that port. Nothing was taken from it: choose another port in `.env`. If an app says `Restarting`, [read its logs](#reading-logs).
+It ends with `Deployed`, or says why it refused or undid it. If the portal isn't answering, [read its logs](#reading-logs).
 
 ### 6. Add the portal to the web server
 
@@ -197,7 +226,7 @@ To undo it, remove that block, then validate and reload again.
 
 #### Nothing is on port 443
 
-Use the portal's own Caddy. Add `COMPOSE_PROFILES=web` to `/opt/portal/deploy/.env` and run `docker compose up -d` again. This takes port 443, so any site added to this server later has to go through it.
+Use the portal's own Caddy. Add `COMPOSE_PROFILES=web` to `/opt/portal/deploy/.env` and run `./guard.sh <version>` again. This takes port 443, so any site added to this server later has to go through it.
 
 #### Anything else
 
@@ -257,18 +286,15 @@ If the release has new folders in `database/drizzle`, get approval and run the m
 
    ```sh
    cd /opt/portal/deploy
-   cat .env             # note the current VERSION: it's what you'd roll back to
    git pull --ff-only   # for changes to compose.yaml
-   nano .env            # set the new VERSION
-   docker compose up -d
-   docker compose ps
+   ./guard.sh <version>
    ```
 
 3. Run the checks from step 6. Expect a few seconds of errors during the swap.
 
 If `nginx.conf` or `Caddyfile` changed, repeat the backup, copy, test and reload from step 6. For the portal's own Caddy, run `docker compose up -d --force-recreate web`.
 
-After changing `api.env` or `client.env`, run `docker compose up -d`. After replacing the certificate, reload the web server.
+After changing `api.env` or `client.env`, run `./guard.sh` with the version that's already running (`grep VERSION .env`). After replacing the certificate, reload the web server.
 
 **Cleaning up:** each version takes up to about 700 MB. List them with `docker image ls 'portal-*'` and remove old ones by name: `docker image rm portal-client:<old> portal-api:<old>`. Keep the previous version. Don't use `docker system prune` here: it also deletes other people's stopped containers.
 
@@ -278,11 +304,11 @@ The previous version is still on the droplet, so this takes seconds:
 
 ```sh
 cd /opt/portal/deploy
-nano .env               # set VERSION back to the one you noted
-docker compose up -d
+docker image ls portal-api    # the versions you can go back to
+./guard.sh <older version>
 ```
 
-Only the portal's two apps change. If `compose.yaml` changed too, run `git switch --detach <that version>` first, and `git switch main` before the next deploy.
+If a deploy fails, `guard.sh` does this by itself. If `compose.yaml` changed too, run `git switch --detach <that version>` first, and `git switch main` before the next deploy.
 
 This rolls back the code, not the database. If the bad release came with a migration, check that the older code works with the changed tables first.
 

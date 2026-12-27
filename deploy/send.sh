@@ -11,4 +11,4 @@ for app in client api; do
 done
 docker save "portal-client:$version" "portal-api:$version" | gzip | ssh "$1" 'gunzip | docker load'
 
-echo "Sent. On the server, set VERSION=$version in deploy/.env."
+echo "Sent. On the server, run: /opt/portal/deploy/guard.sh $version"
