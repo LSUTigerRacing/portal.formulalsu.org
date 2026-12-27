@@ -1,7 +1,8 @@
 // oxlint-disable typescript/explicit-function-return-type
-import { browser } from "$app/environment";
+import { browser, dev } from "$app/environment";
 import { env } from "$env/dynamic/public";
 import { cookieDomain } from "$lib/auth";
+import { sampleMe } from "$lib/sample";
 import { createBrowserClient } from "@supabase/ssr";
 import axios, { Axios, mergeConfig, type AxiosRequestConfig, type AxiosResponse } from "axios";
 
@@ -98,6 +99,8 @@ export class API extends Axios {
         this.interceptors.request.use(async config => {
             const token = (await supabase?.auth.getSession())?.data.session?.access_token;
             if (token) config.headers.Authorization = `Bearer ${token}`;
+            // With sign-in off, tells `bun dev:local` who "View as" picked. The API itself ignores it.
+            else if (dev && !supabase) config.headers["x-dev-as"] = sampleMe.email;
             return config;
         });
     }

@@ -129,7 +129,7 @@
                         </div>
                     {/if}
                     {#if !editable}
-                        <p class="text-sm text-muted-foreground">{isAdmin(me) ? "Only a Superadmin can change Admins and Superadmins." : "Only admins can change member records."}</p>
+                        <p class="text-sm text-muted-foreground">{isAdmin(me) ? "Only a Superadmin can change Admins and Superadmins." : place ? "Only admins can change anything else." : "Only admins can change member records."}</p>
                     {/if}
                 {/key}
             </div>

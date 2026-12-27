@@ -1,0 +1,29 @@
+# The local practice database: Postgres, and PostgREST, the part of Supabase the API talks to. Started by `bun dev:local`.
+# Only this computer can reach either one.
+name: tigerracing-portal-local
+services:
+    db:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:55432:5432"]
+        volumes:
+            - data:/var/lib/postgresql/data
+            - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+        healthcheck:
+            # Over TCP, since the image's first start runs a temporary server that only listens on a socket.
+            test: pg_isready -U postgres -h 127.0.0.1
+            interval: 1s
+            retries: 60
+    rest:
+        image: public.ecr.aws/supabase/postgrest:v16.7
+        environment:
+            PGRST_DB_URI: postgres://postgres@db:5432/postgres
+            PGRST_DB_SCHEMAS: public
+            # Every request counts as the secret key's. Nothing but the API uses this.
+            PGRST_DB_ANON_ROLE: service_role
+        ports: ["127.0.0.1:55433:3000"]
+        depends_on:
+            db: { condition: service_healthy }
+volumes:
+    data:

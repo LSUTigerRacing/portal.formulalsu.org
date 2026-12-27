@@ -10,7 +10,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Tokens;
 
-DotEnv.Load();
+// Settings given when starting the API win over the file, so `bun dev:local` can't pick up the real database from it.
+DotEnv.Load(new DotEnvOptions(overwriteExistingVars: false));
 
 var builder = WebApplication.CreateBuilder(args);
 {

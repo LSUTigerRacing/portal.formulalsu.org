@@ -44,6 +44,14 @@ SupabaseKey=""
 Populate `client/.env` (see `client/.env.example`) with the portal's Supabase project to turn on Google sign-in. Leave it out in local development to skip sign-in and use sample data. Sign-in is shared by every TigerRacing app under `formulalsu.org`; `database/sql/access.sql` explains the one-time Supabase setup. The API checks sign-in tokens against the project's published keys, so the project must use asymmetric JWT signing keys (Supabase Dashboard → Project Settings → JWT Keys).
 
 ## Development
+To run everything on your own computer with a practice database, start [Docker Desktop](https://www.docker.com/products/docker-desktop/) and run the following in the root directory. Then open `http://127.0.0.1:3100`.
+```sh
+bun dev:local
+```
+It ignores the `.env` files, so it never touches production. There's no sign-in: choose who you are with "View as" in the sidebar, and the API applies that member's permissions. Your changes are kept between runs; `bun dev:local --reset` starts over with fresh sample data. The `/access` page needs real sign-in, so it doesn't work here.
+
+The commands below use the `.env` files instead. **If those hold the production settings, every save is real.**
+
 To run the API, run the following command in `api/TRFSAE.MemberPortal.API/`. It listens on `http://localhost:5096`.
 ```sh
 dotnet run

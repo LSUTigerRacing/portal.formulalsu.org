@@ -138,7 +138,7 @@
     </SidebarContent>
 
     <SidebarFooter class="border-t">
-        {#if dev && page.data.sampleMe}<DevIdentity />{/if}
+        {#if dev && !page.data.member}<DevIdentity />{/if}
         <SidebarMenu>
             <SidebarMenuItem>
                 <SidebarMenuButton isActive={isActive("/profile")} size="lg" tooltipContent="My profile">
