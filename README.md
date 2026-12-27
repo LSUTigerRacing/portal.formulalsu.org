@@ -63,7 +63,7 @@ bun dev
 ```
 
 ## Production
-The portal runs on one server with Docker Compose. [`deploy/README.md`](deploy/README.md) explains how the pieces fit together and how to set it up, deploy, roll back and read logs.
+The portal runs with Docker Compose on a server it shares with other team sites. [`deploy/README.md`](deploy/README.md) explains how the pieces fit together and how to set it up, deploy, roll back and read logs.
 
 To build and start the client by hand, run the following in the `client` directory. It serves its own files compressed and cached.
 `ORIGIN` is the portal's public address; without it, sign-in can redirect to the wrong place. `HOST` and `PORT` default to `0.0.0.0` and `3000`.

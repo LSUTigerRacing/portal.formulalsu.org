@@ -1,4 +1,4 @@
-# The only thing that answers from outside. Same split as the dev server's proxy in client/vite.config.ts.
+# Used only when the server has no web server of its own (the "web" service in compose.yaml).
 {
 	# No HTTP/3: it needs a UDP port, and Cloudflare doesn't use it to reach servers.
 	servers {
