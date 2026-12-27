@@ -26,7 +26,8 @@ export const handle: Handle = async ({ event, resolve }) => {
             getAll: () => event.cookies.getAll(),
             setAll: cookies => {
                 for (const { name, value, options } of cookies) {
-                    event.cookies.set(name, value, { ...options, path: "/" });
+                    // Dev runs on plain http, where Safari drops Secure cookies and sign-in never finishes.
+                    event.cookies.set(name, value, { ...options, path: "/", secure: !dev });
                 }
             }
         }
