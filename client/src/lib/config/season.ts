@@ -1,5 +1,7 @@
 import { daysUntil } from "$lib/utils";
 
+import { within, type Phase } from "./season-draft.ts";
+
 import type { TRAPI } from "@/common/typings/api.ts";
 
 import { ProjectStatus } from "@/common/config/enums.ts";
@@ -8,13 +10,9 @@ import { ProjectStatus } from "@/common/config/enums.ts";
  * Where the season stands, from the season leads and admins edit on the roadmap page (`/api/season`).
  * Projects that count toward the roadmap (`project.onRoadmap`) and milestones fall in the phase their date is in.
  */
-export type Phase = TRAPI.Season["phases"][number];
-
 const DAY = 24 * 60 * 60 * 1000;
 /** Local midnight of an ISO date's calendar day. Deadlines are dates saved at midnight UTC, so the time part is dropped. */
 const time = (iso: string): number => new Date(`${iso.slice(0, 10)}T00:00:00`).getTime();
-const within = (iso: string, phase: Phase): boolean =>
-    time(iso) >= time(phase.start) && time(iso) < time(phase.end) + DAY;
 
 export interface PhaseStatus extends Phase {
     /** 0 to 1: how much of the phase's date range has passed. */

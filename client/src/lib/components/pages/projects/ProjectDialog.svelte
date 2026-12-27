@@ -36,9 +36,11 @@
     import { ProjectPriority, ProjectStatus, Subsystem } from "@/common/config/enums.ts";
 
     /** Creates a project, or edits `project` when it's given. */
-    const { open, project, onClose, onSubmit, onDelete }: {
+    const { open, project, deadline = "", onClose, onSubmit, onDelete }: {
         open: boolean
         project?: TRAPI.Project
+        /** The due date a new project starts with. */
+        deadline?: string
         onClose: () => void
         /** Returns whether it saved; if not, the form stays open with what was typed. */
         onSubmit: (draft: ProjectDraft) => Promise<boolean>
@@ -54,7 +56,7 @@
         onRoadmap: project?.onRoadmap ?? true,
         // The API sends dates as midnight UTC, and date inputs want just the day.
         startDate: project?.startDate.slice(0, 10) ?? new Date().toLocaleDateString("en-CA"),
-        deadline: project?.deadline.slice(0, 10) ?? "",
+        deadline: project?.deadline.slice(0, 10) ?? deadline,
         members: project?.users.map(user => user.email) ?? []
     });
 

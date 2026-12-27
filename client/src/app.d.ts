@@ -12,7 +12,10 @@ declare global {
             member: Member | null;
         }
         // interface PageData {}
-        // interface PageState {}
+        interface PageState {
+            /** Roadmap editor: the phase (by position) projects are being added to, on a page of its own. */
+            addTo?: number;
+        }
         // interface Platform {}
     }
 }

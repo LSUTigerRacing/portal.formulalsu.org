@@ -41,7 +41,8 @@
     </div>
 
     <ol class="mt-8 grid grid-cols-2 @2xl:grid-cols-4 gap-x-3 gap-y-6">
-        {#each status.phases as phase (phase.name)}
+        <!-- By position: names can repeat for a moment while the season is being edited. -->
+        {#each status.phases as phase, i (i)}
             <li aria-current={phase.state === "current" ? "step" : undefined}>
                 <div
                     class="h-2.5 rounded-full bg-board-track overflow-hidden"

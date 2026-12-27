@@ -49,6 +49,10 @@ public class ProjectController : ControllerBase
     public async Task<IActionResult> UpdateProject([FromQuery] int id, UpdateProjectDto updateDto)
     {
         if (await ManageCheckAsync(id) is { } refused) return refused;
+        // The database refuses this too, but without a reason. Adding a project from the roadmap sends only a due date.
+        if (await _ProjectService.FindAsync(id) is { } project
+            && (updateDto.Deadline ?? project.Deadline).Date < (updateDto.StartDate ?? project.StartDate).Date)
+            return BadRequest("A project can't be due before it starts. Change its start date on the project's page first.");
         Guid[]? members = null;
         if (updateDto.Members is not null)
         {
