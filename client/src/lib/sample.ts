@@ -1,4 +1,4 @@
-import { canSeeMember } from "$lib/permissions";
+import { canSeeMember, canSeeOrder } from "$lib/permissions";
 
 import type { TRAPI } from "@/common/typings/api.ts";
 /**
@@ -86,7 +86,7 @@ export const sampleUsers: TRAPI.User[] = [
     user("4", "Diego Ramos", System.Chassis, Subsystem.Frame, 2029, { feeStatus: false }),
     user("5", "Hannah Broussard", System.Business, Subsystem.Finance, 2027, { role: Role.Admin }),
     user("6", "Tyler Nguyen", System.Powertrain, Subsystem.TractiveSystem, 2028, { hazingStatus: false }),
-    user("7", "Olivia Guidry", System.Chassis, Subsystem.Aerodynamics, 2028),
+    user("7", "Olivia Guidry", System.Chassis, Subsystem.Aerodynamics, 2028, { canCreateProjects: true }),
     user("8", "Sam Okafor", System.Software, Subsystem.Data, 2029, { feeStatus: false, hazingStatus: false }),
     user("9", "Leah Fontenot", System.Chassis, Subsystem.Brakes, 2027, { role: Role.SubsystemLead }),
     user("10", "Ethan Cormier", System.Powertrain, Subsystem.LowVoltage, 2028),
@@ -103,8 +103,14 @@ export const sampleUsers: TRAPI.User[] = [
     user("16", "Owen Castille", System.Software, Subsystem.App, 2029, { ...quiet, activity: "Viewing only" })
 ];
 
-/** The signed-in user. Replace with the auth session once login exists. */
-export const sampleMe = sampleUsers[0]!;
+/** Where the "View as" menu (`DevIdentity.svelte`) keeps the sample member you picked. */
+export const IDENTITY_KEY = "dev-identity";
+
+/** Who you are in sample mode: the member picked in "View as", else the Superadmin. Read once, so switching reloads the page. */
+export const sampleMe =
+    (import.meta.env.DEV && !import.meta.env.SSR
+        ? sampleUsers.find(u => u.id === localStorage.getItem(IDENTITY_KEY))
+        : undefined) ?? sampleUsers[0]!;
 
 /** The members `sampleMe` may see, filtered as the API does. */
 export const sampleRoster = sampleUsers.filter(u => canSeeMember(sampleMe, u));
@@ -284,6 +290,9 @@ export const sampleOrders: TRAPI.Order[] = [
     ])
 ];
 
+/** The orders `sampleMe` may see, filtered as the API does. */
+export const sampleVisibleOrders = sampleOrders.filter(o => canSeeOrder(sampleMe, o));
+
 /** Emails as project members, for forms in sample mode. Addresses that aren't in the sample roster show as typed. */
 export const sampleMembers = (emails: string[]): TRAPI.ProjectUser[] =>
     emails.map(email => {
@@ -429,13 +438,17 @@ export const sampleColumns: TRAPI.ProjectColumn[] = [
     }
 ];
 
-/** Tasks assigned to the signed-in user, across projects. */
-export const sampleMyTasks: TRAPI.MyTask[] = [
-    { id: "t1", title: "Spot-weld module 4", project: "Accumulator", projectId: 1, deadline: "2026-12-17" },
-    { id: "t4", title: "Wire cell voltage taps", project: "Accumulator", projectId: 1, deadline: "2026-12-18" },
-    { id: "t5", title: "Thermistor placement drawing", project: "Accumulator", projectId: 1, deadline: undefined },
-    { id: "v1", title: "Review BMS harness drawing", project: "VCU firmware", projectId: 3, deadline: "2026-12-21" }
-];
+/** `sampleMe`'s open tasks. Only the first sample project has a board. */
+export const sampleMyTasks: TRAPI.MyTask[] = sampleColumns
+    .flatMap(column => column.tasks)
+    .filter(t => !t.completed && t.assignees.some(a => a.id === sampleMe.id))
+    .map(({ id, title, projectId, deadline }) => ({
+        id,
+        title,
+        projectId,
+        deadline,
+        project: sampleProjects[0]!.title
+    }));
 
 export const sampleSeason: TRAPI.Season = {
     id: "season-1",

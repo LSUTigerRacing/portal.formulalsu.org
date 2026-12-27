@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { dev } from "$app/environment";
     import { page } from "$app/state";
 
     import ExternalLink from "@lucide/svelte/icons/external-link";
@@ -24,6 +25,8 @@
         SidebarMenuItem,
         useSidebar
     } from "$lib/components/ui/sidebar";
+
+    import DevIdentity from "$lib/components/layout/DevIdentity.svelte";
 
     import { teamApps } from "$lib/config/apps";
     import { canSeeRoster, isSuperadmin } from "$lib/permissions";
@@ -118,6 +121,7 @@
     </SidebarContent>
 
     <SidebarFooter class="border-t">
+        {#if dev && page.data.sampleMe}<DevIdentity />{/if}
         <SidebarMenu>
             <SidebarMenuItem>
                 <SidebarMenuButton isActive={isActive("/profile")} size="lg">

@@ -52,6 +52,10 @@ export const placesFor = (me: Member, member: Pick<Member, "role" | "subsystem">
 export const canSeeMember = (me: Member, member: Pick<Member, "id" | "role" | "subsystem">): boolean =>
     isAdmin(me) || member.id === me.id || leads(me, member.subsystem) || placesFor(me, member).length > 0;
 
+/** Everyone sees their own orders, leads their area's, finance and admins all. */
+export const canSeeOrder = (me: Member, order: Pick<TRAPI.Order, "requesterId" | "subsystem">): boolean =>
+    isFinance(me) || isAdmin(me) || order.requesterId === me.id || leads(me, order.subsystem);
+
 /** Whether `me` sees orders other than their own. */
 export const seesOthersOrders = (me: Member): boolean => isFinance(me) || isAdmin(me) || isLead(me);
 

@@ -13,7 +13,8 @@ export const load = (async ({ params }) => {
     // Sample fallback: the matching sample project, with the sample board for the first one.
     const fallback: TRAPI.Project | undefined = summary && {
         ...summary,
-        authorId: "1",
+        // The first member made it, so "View as" can try a creator who isn't a lead or admin (Olivia, on Rear wing).
+        authorId: summary.users[0]?.id ?? "1",
         description:
             id === 1
                 ? "Six-segment battery pack: cells, monitoring, and enclosure, ready for the shakedown."

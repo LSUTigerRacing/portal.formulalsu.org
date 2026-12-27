@@ -1,6 +1,6 @@
 import { nextOnRoadmap } from "$lib/config/season";
 import { api } from "$lib/modules/API";
-import { orSample, sampleMyTasks, sampleOrders, sampleProjects, sampleSeason } from "$lib/sample";
+import { orSample, sampleMyTasks, sampleVisibleOrders, sampleProjects, sampleSeason } from "$lib/sample";
 
 import type { PageLoad } from "./$types.js";
 
@@ -9,7 +9,7 @@ import { OrderStatus } from "@/common/config/enums.ts";
 export const load = (async () => {
     const [tasks, orders, projects, season] = await Promise.all([
         orSample(api.fetchMyTasks(), sampleMyTasks),
-        orSample(api.fetchOrders(), sampleOrders),
+        orSample(api.fetchOrders(), sampleVisibleOrders),
         orSample(api.fetchProjects(), sampleProjects),
         orSample(api.fetchSeason(), sampleSeason)
     ]);
