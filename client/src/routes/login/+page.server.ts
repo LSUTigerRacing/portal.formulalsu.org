@@ -1,5 +1,5 @@
 import { dev } from "$app/environment";
-import { nextUrl } from "$lib/server/supabase";
+import { safeNext } from "$lib/auth";
 import { fail, redirect } from "@sveltejs/kit";
 
 import type { Actions, PageServerLoad } from "./$types.js";
@@ -10,12 +10,9 @@ export const ssr = true;
 export const load = (async ({ locals, url }) => {
     const next = url.searchParams.get("next");
 
-    if (locals.member) {
-        const target = await nextUrl(next, url.origin);
-        const isPortal = target?.origin === url.origin;
-        // Other team apps check their own access, so send people straight there. The portal needs portal access.
-        if (target && target.pathname !== "/login" && (!isPortal || locals.member.access.portal)) redirect(303, target);
-        if (locals.member.access.portal) redirect(303, "/dashboard");
+    if (locals.member?.access.portal) {
+        const target = safeNext(next, url.origin);
+        redirect(303, target && target.pathname !== "/login" ? target : "/dashboard");
     }
 
     return {

@@ -72,13 +72,14 @@ The second is `guard.sh`, which does every deploy and rollback. Before starting,
 
 The other way round, the shop has its own 512 MB limit, set by whoever runs it.
 
+The two are also separate in the browser. The portal's sign-in cookie has a name starting with `__Host-`, which browsers take as a rule: send it to `portal.formulalsu.org` only, and don't let another `formulalsu.org` site replace it.
+
 **What this can't stop:**
 
 - Anyone signed in as `root`, or able to run `docker`, can change or delete anything. Use `guard.sh`, not `docker compose up`.
 - Both share one computer. If the droplet, Docker or nginx goes down, both go down.
-- They share a sign-in cookie. The portal sets it for all of `.formulalsu.org`, so that one sign-in works in every team app. That means the browser also sends it to the shop, and code on the shop's pages could read it.
 
-Separate droplets would fix the first two. Only changing the cookie fixes the third.
+Only a separate droplet for the portal would fix those.
 
 ## First setup
 

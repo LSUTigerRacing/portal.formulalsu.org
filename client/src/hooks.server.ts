@@ -1,6 +1,6 @@
 import { dev } from "$app/environment";
 import { env } from "$env/dynamic/public";
-import { cookieDomain, toMember } from "$lib/auth";
+import { sessionCookie, toMember } from "$lib/auth";
 import { createServerClient } from "@supabase/ssr";
 import { error, type Handle, type ResolveOptions } from "@sveltejs/kit";
 
@@ -8,7 +8,7 @@ import { error, type Handle, type ResolveOptions } from "@sveltejs/kit";
 const preload: ResolveOptions["preload"] = ({ type }) => type !== "asset";
 
 /**
- * Runs on every request to the portal's server. It reads the shared sign-in cookie, refreshes it when it's
+ * Runs on every request to the portal's server. It reads the portal's sign-in cookie, refreshes it when it's
  * about to expire, and puts the signed-in person (or null) on `locals` for loads and actions to check.
  */
 export const handle: Handle = async ({ event, resolve }) => {
@@ -21,7 +21,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
 
     event.locals.supabase = createServerClient(env.PUBLIC_SUPABASE_URL, env.PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
-        cookieOptions: { domain: cookieDomain(event.url.hostname) },
+        cookieOptions: sessionCookie(dev),
         cookies: {
             getAll: () => event.cookies.getAll(),
             setAll: cookies => {

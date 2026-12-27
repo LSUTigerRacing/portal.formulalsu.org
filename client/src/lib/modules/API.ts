@@ -1,7 +1,7 @@
 // oxlint-disable typescript/explicit-function-return-type
 import { browser, dev } from "$app/environment";
 import { env } from "$env/dynamic/public";
-import { cookieDomain } from "$lib/auth";
+import { sessionCookie } from "$lib/auth";
 import { sampleMe } from "$lib/sample";
 import { createBrowserClient } from "@supabase/ssr";
 import axios, { Axios, mergeConfig, type AxiosRequestConfig, type AxiosResponse } from "axios";
@@ -73,11 +73,11 @@ type FetchProjectsResponse = Array<
     }
 >;
 
-// Reads the same shared sign-in cookie as the server and keeps the token fresh between page loads.
+// Reads the same sign-in cookie as the server and keeps the token fresh between page loads.
 const supabase =
     browser && env.PUBLIC_SUPABASE_URL && env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
         ? createBrowserClient(env.PUBLIC_SUPABASE_URL, env.PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
-              cookieOptions: { domain: cookieDomain(location.hostname) }
+              cookieOptions: sessionCookie(dev)
           })
         : null;
 

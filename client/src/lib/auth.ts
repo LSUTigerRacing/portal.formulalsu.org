@@ -10,11 +10,14 @@ export interface Member {
 }
 
 /**
- * Every TigerRacing app shares one sign-in cookie on `.formulalsu.org`.
- * Browsers refuse that domain anywhere else (localhost), so there the cookie stays on the current host.
+ * The sign-in cookie, for the portal only. Browsers enforce the `__Host-` prefix: they send the cookie to this exact
+ * address and nowhere else, and refuse one set by another formulalsu.org site. That needs HTTPS, which dev doesn't have.
  */
-export const cookieDomain = (hostname: string): string | undefined =>
-    hostname === "formulalsu.org" || hostname.endsWith(".formulalsu.org") ? ".formulalsu.org" : undefined;
+export const sessionCookie = (dev: boolean): { name: string; path: string; secure: boolean } => ({
+    name: dev ? "portal-auth" : "__Host-portal-auth",
+    path: "/",
+    secure: !dev
+});
 
 /** A token counts only if it came from a Google sign-in. Identity is the lowercased email. */
 export function toMember(claims: JwtPayload): Member | null {
@@ -29,15 +32,14 @@ export function toMember(claims: JwtPayload): Member | null {
 }
 
 /**
- * Where to send someone after sign-in. Only this portal or a registered team app (by origin) is allowed,
- * so `?next=` can't bounce people to an outside site. Returns null for anything else.
+ * Where to send someone after sign-in. Only pages of this portal are allowed, so `?next=` can't bounce people to an
+ * outside site. Other team apps have their own sign-in: sending people back to one would loop, since it can't see ours.
  */
-export function safeNext(next: string | null, portalOrigin: string, appUrls: string[]): URL | null {
+export function safeNext(next: string | null, portalOrigin: string): URL | null {
     if (!next) return null;
     try {
         const url = new URL(next, portalOrigin);
-        const allowed = [portalOrigin, ...appUrls.map(app => new URL(app).origin)];
-        return allowed.includes(url.origin) ? url : null;
+        return url.origin === portalOrigin ? url : null;
     } catch {
         return null;
     }
