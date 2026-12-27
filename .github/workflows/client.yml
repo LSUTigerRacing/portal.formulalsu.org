@@ -30,8 +30,6 @@ jobs:
         run: bun run build
         working-directory: ./client
 
-      # Fails for some reason, skipping for now.
       - name: Typecheck Client
-        if: false
         run: bun typecheck
         working-directory: ./client
